@@ -90,8 +90,13 @@ router.patch("/platform/plans/:id", async (req, res): Promise<void> => {
     res.status(400).json({ error: "A valid plan ID and at least one valid field are required." });
     return;
   }
+  const { monthlyPrice, ...planFields } = parsed.data;
   const [plan] = await db.update(subscriptionPlansTable)
-    .set({ ...parsed.data, updatedAt: new Date() })
+    .set({
+      ...planFields,
+      ...(monthlyPrice === undefined ? {} : { monthlyPrice: String(monthlyPrice) }),
+      updatedAt: new Date(),
+    })
     .where(eq(subscriptionPlansTable.id, id.data))
     .returning();
   if (!plan) {

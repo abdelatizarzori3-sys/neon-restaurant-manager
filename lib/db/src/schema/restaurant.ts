@@ -67,6 +67,11 @@ export const ordersTable = pgTable("orders", {
   status: text("status").notNull().default("new"),
   total: numeric("total", { precision: 12, scale: 2 }).notNull(),
   createdBy: uuid("created_by").references(() => usersTable.id, { onDelete: "set null" }),
+  customerName: text("customer_name"),
+  customerPhone: text("customer_phone"),
+  deliveryAddress: text("delivery_address"),
+  fulfillmentType: text("fulfillment_type"),
+  customerNotes: text("customer_notes"),
   ...timestamps,
 }, (table) => [
   uniqueIndex("orders_restaurant_number_unique").on(table.restaurantId, table.orderNumber),

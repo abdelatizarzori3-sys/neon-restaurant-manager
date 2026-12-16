@@ -530,7 +530,7 @@ function PlatformAdmin({ token, rtl, notify }: { token: string; rtl: boolean; no
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState<string | null>(null);
-  const api = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\\/$/, '');
+  const api = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
   const load = async () => {
     setLoading(true); setError('');
     try {

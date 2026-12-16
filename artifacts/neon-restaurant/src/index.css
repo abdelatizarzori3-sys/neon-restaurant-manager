@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
@@ -341,3 +341,69 @@ select option { background:#191e25; }
  .store-featured-heading{align-items:center}.store-featured-heading>a{white-space:nowrap;padding:9px 11px}
 }
 @media(max-width:380px){.store-featured-heading h2{font-size:23px}.store-featured-heading p{font-size:10px}}
+
+
+/* Premium Arabic typography system — customer storefront */
+.store-shell{
+  font-family:'IBM Plex Sans Arabic','DM Sans',sans-serif;
+  font-weight:400;
+  font-feature-settings:'kern' 1,'liga' 1;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+.store-shell button,.store-shell input,.store-shell select,.store-shell textarea{
+  font-family:'IBM Plex Sans Arabic','DM Sans',sans-serif;
+}
+.store-brand strong,.store-hero h1,.store-featured-heading h2,
+.store-section-head h2,.store-food-info h3,.store-drawer-head h2,
+.store-order-success h3{
+  font-family:'Alexandria','IBM Plex Sans Arabic',sans-serif;
+  font-weight:700;
+  letter-spacing:-.035em;
+}
+.store-brand strong{font-size:15px;letter-spacing:-.025em}
+.store-brand small,.store-open,.store-kicker,.store-hero-copy>p,
+.store-hero-meta,.store-featured-heading p,.store-section-head p,
+.store-food-info p,.store-food-tag,.store-footer{
+  font-family:'IBM Plex Sans Arabic',sans-serif;
+}
+.store-hero h1{
+  font-size:clamp(52px,6.7vw,88px);
+  line-height:1.34;
+  letter-spacing:-.055em;
+  font-weight:800;
+}
+.store-hero-copy>p{font-size:15px;line-height:2.15;font-weight:400}
+.store-kicker{font-size:11px;font-weight:700;letter-spacing:0}
+.store-hero-link,.store-cart-top,.store-categories button,
+.store-food-info>div button,.store-featured-heading>a{
+  font-size:12px;font-weight:700;letter-spacing:0;
+}
+.store-featured-heading h2,.store-section-head h2{
+  font-size:clamp(27px,3.2vw,39px);
+  line-height:1.5;
+  font-weight:700;
+}
+.store-featured-copy strong{font-family:'Alexandria','IBM Plex Sans Arabic',sans-serif;font-size:18px;font-weight:700;line-height:1.6}
+.store-featured-copy small{font-size:11px;font-weight:600}
+.store-food-info h3{font-size:17px;line-height:1.65;font-weight:700}
+.store-food-info p{font-size:12px;line-height:1.95;font-weight:400}
+.store-food-info strong,.store-featured-copy b{font-family:'DM Sans','IBM Plex Sans Arabic',sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
+.store-food-info strong{font-size:15px}
+.store-food-info>div button{font-size:11px}
+.store-categories button{font-weight:600}
+.store-drawer,.store-drawer button,.store-drawer input,.store-drawer select,.store-drawer textarea{
+  font-family:'IBM Plex Sans Arabic','DM Sans',sans-serif;
+}
+.store-drawer-head h2,.store-order-success h3{font-size:23px;line-height:1.5}
+.store-cart-line strong{font-family:'Alexandria','IBM Plex Sans Arabic',sans-serif;font-size:14px}
+.store-cart-total strong{font-family:'DM Sans','IBM Plex Sans Arabic',sans-serif;font-size:20px;font-weight:700}
+.store-checkout-disabled{font-family:'IBM Plex Sans Arabic',sans-serif;font-size:14px;font-weight:700}
+@media(max-width:600px){
+  .store-hero h1{font-size:clamp(43px,11.5vw,59px);line-height:1.38;letter-spacing:-.045em}
+  .store-hero-copy>p{font-size:13px;line-height:2}
+  .store-featured-heading h2,.store-section-head h2{font-size:clamp(24px,7vw,31px);line-height:1.55}
+  .store-food-info h3{font-size:14px;line-height:1.7}
+  .store-food-info p{font-size:10.5px;line-height:1.85}
+  .store-food-info strong{font-size:12px}
+}

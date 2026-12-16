@@ -12,7 +12,7 @@ import {
 import './index.css';
 
 type MenuItem = { id: string; name: string; category: string; price: number; description: string; available: boolean };
-type OrderItem = { menuItemId: string; name: string; quantity: number; price: number };
+type OrderItem = { menuItemId: string | null; name: string; quantity: number; price: number };
 type Order = { id: string; number: string; source: string; status: 'new' | 'preparing' | 'ready' | 'completed'; total: number; createdAt: string; items: OrderItem[] };
 type StockItem = { id: string; name: string; quantity: number; unit: string; minQuantity: number; cost: number };
 type Expense = { id: string; title: string; category: string; amount: number; date: string };
@@ -48,6 +48,7 @@ const initialData: StoreData = {
   ],
 };
 
+const emptyData: StoreData = { ...initialData, menu: [], orders: [], stock: [], expenses: [] };
 const queryClient = new QueryClient();
 const navItems = [
   { href: '/', key: 'dashboard', icon: LayoutDashboard },
@@ -120,7 +121,7 @@ function readStore(): StoreData {
     return { ...initialData, ...parsed, menu: parsed.menu ?? initialData.menu, orders: parsed.orders ?? initialData.orders, stock: parsed.stock ?? initialData.stock, expenses: parsed.expenses ?? initialData.expenses };
   } catch { return initialData; }
 }
-const id = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+const id = () => crypto.randomUUID();
 
 function App() {
   const cloud = useCloudWorkspace(readStore, emptyData);
@@ -129,8 +130,6 @@ function App() {
   const lang = data.language;
   const t = words[lang];
   const rtl = lang === 'ar';
-  if (cloud.loading) return <main className="app-shell" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><LoaderCircle /> جارٍ تحميل مساحة المطعم...</main>;
-  if (!cloud.token || !cloud.account) return <AuthScreen onAuthenticated={cloud.authenticate} />;
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = rtl ? 'rtl' : 'ltr';
@@ -140,6 +139,8 @@ function App() {
     const timer = window.setTimeout(() => setToast(''), 2700);
     return () => window.clearTimeout(timer);
   }, [toast]);
+  if (cloud.loading) return <main className="app-shell" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><LoaderCircle /> جارٍ تحميل مساحة المطعم...</main>;
+  if (!cloud.token || !cloud.account) return <AuthScreen onAuthenticated={cloud.authenticate} />;
   const update = (key: keyof StoreData, value: StoreData[keyof StoreData]) => setData(current => ({ ...current, [key]: value }));
   const formatMoney = (amount: number) => new Intl.NumberFormat(rtl ? 'ar-SA' : 'en-US', { style: 'currency', currency: data.currency, maximumFractionDigits: amount % 1 ? 2 : 0 }).format(amount);
   const pageKey = path === '/' ? 'dashboard' : path.slice(1);

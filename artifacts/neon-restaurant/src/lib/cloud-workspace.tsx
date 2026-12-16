@@ -3,7 +3,8 @@ import type { StoreData } from "../App";
 
 const TOKEN_KEY = "neon-restaurant-manager-token";
 const STORE_KEY = "neon-restaurant-manager-v1";
-const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\\/$/, "");
+const configuredApiBase = import.meta.env.VITE_API_BASE_URL ?? "";
+const API_BASE = configuredApiBase.endsWith("/") ? configuredApiBase.slice(0, -1) : configuredApiBase;
 
 export type RestaurantAccount = { id: string; name: string; currency: string; role: string };
 type WorkspaceResponse = { restaurant: RestaurantAccount; menu: StoreData["menu"]; orders: StoreData["orders"]; stock: StoreData["stock"]; expenses: StoreData["expenses"] };

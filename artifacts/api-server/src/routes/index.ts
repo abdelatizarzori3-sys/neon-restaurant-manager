@@ -2,11 +2,13 @@ import { Router, type IRouter } from "express";
 import authRouter from "./auth";
 import healthRouter from "./health";
 import menuRouter from "./menu";
+import workspaceRouter from "./workspace";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(authRouter);
+router.use(workspaceRouter);
 router.use(menuRouter);
 
 export default router;

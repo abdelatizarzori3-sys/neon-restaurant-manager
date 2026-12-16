@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { AuthScreen, useCloudWorkspace } from './lib/cloud-workspace';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useParseMenuImage } from '@workspace/api-client-react';
 import { Link, Router as WouterRouter, useLocation } from 'wouter';
@@ -11,11 +12,11 @@ import {
 import './index.css';
 
 type MenuItem = { id: string; name: string; category: string; price: number; description: string; available: boolean };
-type OrderItem = { menuItemId: string; name: string; quantity: number; price: number };
+type OrderItem = { menuItemId: string | null; name: string; quantity: number; price: number };
 type Order = { id: string; number: string; source: string; status: 'new' | 'preparing' | 'ready' | 'completed'; total: number; createdAt: string; items: OrderItem[] };
 type StockItem = { id: string; name: string; quantity: number; unit: string; minQuantity: number; cost: number };
 type Expense = { id: string; title: string; category: string; amount: number; date: string };
-type StoreData = { menu: MenuItem[]; orders: Order[]; stock: StockItem[]; expenses: Expense[]; language: 'ar' | 'en'; currency: string };
+export type StoreData = { menu: MenuItem[]; orders: Order[]; stock: StockItem[]; expenses: Expense[]; language: 'ar' | 'en'; currency: string };
 type ParsedDraft = { name: string; category: string; price: number; description: string };
 
 const STORE_KEY = 'neon-restaurant-manager-v1';
@@ -47,6 +48,7 @@ const initialData: StoreData = {
   ],
 };
 
+const emptyData: StoreData = { ...initialData, menu: [], orders: [], stock: [], expenses: [] };
 const queryClient = new QueryClient();
 const navItems = [
   { href: '/', key: 'dashboard', icon: LayoutDashboard },
@@ -79,7 +81,7 @@ const words = {
     low: 'منخفض', healthy: 'جيد', noStock: 'لا توجد أصناف مخزون', noStockText: 'أضف أول صنف لتعرف ما تحتاجه قبل وقت الذروة.',
     expenseTitle: 'البند', expenseCategory: 'التصنيف', amount: 'المبلغ', date: 'التاريخ', expenseTotal: 'إجمالي اليوم', noExpenses: 'لا توجد مصروفات بعد', noExpensesText: 'سجّل التكاليف اليومية لتعرف أين تذهب المصروفات.',
     language: 'لغة الواجهة', langDesc: 'اختر اللغة واتجاه العرض المناسب لك.', currency: 'العملة', currencyDesc: 'تُستخدم في الأسعار والمبيعات والمصروفات.', arabic: 'العربية', english: 'English', save: 'حفظ', cancel: 'إلغاء',
-    restaurant: 'مطعم نيون', independent: 'مطعم مستقل · مساحة محلية', dataInfo: 'بياناتك محفوظة على هذا الجهاز', dataDesc: 'بيانات المطعم محفوظة في هذا المتصفح فقط. تُرسل صورة القائمة المحددة إلى OpenAI عند طلب استخراج الأصناف.',
+    restaurant: 'مطعم نيون', independent: 'مساحة تشغيل سحابية', dataInfo: 'بيانات مطعمك متزامنة', dataDesc: 'تُحفظ القائمة والطلبات والمخزون والمصروفات في قاعدة بيانات المطعم، وتُحمى بحسابك وصلاحيات مساحة العمل.',
     add: 'إضافة', update: 'حفظ التغييرات', saved: 'تم الحفظ', removed: 'تم الحذف', confirmDelete: 'هل تريد حذف هذا العنصر؟', noAvailableItems: 'أضف أصنافاً متاحة للقائمة أولاً.',
     fileError: 'نوع الملف غير مدعوم أو حجمه أكبر من 5 ميجابايت. اختر PNG أو JPG أو WEBP أو CSV.', csvError: 'تعذرت قراءة ملف CSV. تأكد من وجود أعمدة للاسم والسعر.', parseError: 'تعذر استخراج القائمة الآن. حاول مرة أخرى أو أضف الأصناف يدوياً.',
   },
@@ -105,7 +107,7 @@ const words = {
     low: 'Low', healthy: 'In stock', noStock: 'No inventory items', noStockText: 'Add your first stock item to know what you need before the rush.',
     expenseTitle: 'Expense', expenseCategory: 'Category', amount: 'Amount', date: 'Date', expenseTotal: "Today's total", noExpenses: 'No expenses yet', noExpensesText: 'Log daily costs to see where your money goes.',
     language: 'Interface language', langDesc: 'Choose the language and reading direction that works for you.', currency: 'Currency', currencyDesc: 'Used across menu prices, sales, and expenses.', arabic: 'العربية', english: 'English', save: 'Save', cancel: 'Cancel',
-    restaurant: 'Neon Kitchen', independent: 'Independent restaurant · Local workspace', dataInfo: 'Your data stays on this device', dataDesc: 'Restaurant data stays in this browser. A selected menu photo is sent to OpenAI when you request item extraction.',
+    restaurant: 'Neon Kitchen', independent: 'Cloud restaurant workspace', dataInfo: 'Your restaurant data is synchronized', dataDesc: 'Menu, orders, inventory, and expenses are stored in your restaurant database and protected by your workspace account.',
     add: 'Add', update: 'Save changes', saved: 'Saved', removed: 'Deleted', confirmDelete: 'Delete this item?', noAvailableItems: 'Add available menu items first.',
     fileError: 'Unsupported file type or larger than 5 MB. Choose PNG, JPG, WEBP, or CSV.', csvError: 'Could not read this CSV. Make sure it has name and price columns.', parseError: "Couldn't extract the menu. Try again or add items manually.",
   },
@@ -119,16 +121,15 @@ function readStore(): StoreData {
     return { ...initialData, ...parsed, menu: parsed.menu ?? initialData.menu, orders: parsed.orders ?? initialData.orders, stock: parsed.stock ?? initialData.stock, expenses: parsed.expenses ?? initialData.expenses };
   } catch { return initialData; }
 }
-const id = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+const id = () => crypto.randomUUID();
 
 function App() {
-  const [data, setData] = useState<StoreData>(readStore);
+  const cloud = useCloudWorkspace(readStore, emptyData);
+  const { data, updateData: setData, toast, setToast, logout } = cloud;
   const [path, setPath] = useLocation();
-  const [toast, setToast] = useState('');
   const lang = data.language;
   const t = words[lang];
   const rtl = lang === 'ar';
-  useEffect(() => { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }, [data]);
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = rtl ? 'rtl' : 'ltr';
@@ -138,6 +139,8 @@ function App() {
     const timer = window.setTimeout(() => setToast(''), 2700);
     return () => window.clearTimeout(timer);
   }, [toast]);
+  if (cloud.loading) return <main className="app-shell" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><LoaderCircle /> جارٍ تحميل مساحة المطعم...</main>;
+  if (!cloud.token || !cloud.account) return <AuthScreen onAuthenticated={cloud.authenticate} />;
   const update = (key: keyof StoreData, value: StoreData[keyof StoreData]) => setData(current => ({ ...current, [key]: value }));
   const formatMoney = (amount: number) => new Intl.NumberFormat(rtl ? 'ar-SA' : 'en-US', { style: 'currency', currency: data.currency, maximumFractionDigits: amount % 1 ? 2 : 0 }).format(amount);
   const pageKey = path === '/' ? 'dashboard' : path.slice(1);
@@ -159,15 +162,15 @@ function App() {
           })}
         </nav>
         <div className="sidebar-bottom">
-          <div className="restaurant-chip"><div className="restaurant-avatar">N</div><div><div className="restaurant-name">{t.restaurant}</div><div className="restaurant-meta">{t.independent}</div></div><ChevronDown size={14} color="#77838c" /></div>
-          <div className="nav-label">{rtl ? 'إصدار أول · محلي' : 'V1 · LOCAL ONLY'}</div>
+          <div className="restaurant-chip"><div className="restaurant-avatar">N</div><div><div className="restaurant-name">{t.restaurant}</div><div className="restaurant-meta">{cloud.account.name} · {cloud.account.role}</div></div><ChevronDown size={14} color="#77838c" /></div>
+          <div className="nav-label">{rtl ? 'متصل بقاعدة البيانات' : 'DATABASE CONNECTED'}</div>
         </div>
       </aside>
       <main className="main-area">
         <header className="topbar">
           <div className="top-context"><span className="live-dot" />{t.today}<span style={{ color: '#56636d' }}> / </span><span style={{ color: '#dce2e2' }}>{title}</span></div>
           <div className="top-actions"><span className="top-context"><Clock3 size={14} />{new Intl.DateTimeFormat(rtl ? 'ar-SA' : 'en-US', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())}</span>
-            <button className="lang-button" onClick={() => update('language', rtl ? 'en' : 'ar')} data-testid="button-toggle-language" aria-label={rtl ? 'Switch to English' : 'التبديل إلى العربية'}><Languages size={13} style={{ verticalAlign: 'middle', marginInlineEnd: 5 }} />{rtl ? 'EN' : 'عربي'}</button>
+            <button className="lang-button" onClick={() => update('language', rtl ? 'en' : 'ar')} data-testid="button-toggle-language" aria-label={rtl ? 'Switch to English' : 'التبديل إلى العربية'}><Languages size={13} style={{ verticalAlign: 'middle', marginInlineEnd: 5 }} />{rtl ? 'EN' : 'عربي'}</button><button className="lang-button" onClick={logout}>{rtl ? 'خروج' : 'Logout'}</button>
           </div>
         </header>
         <div className="content">
@@ -401,7 +404,7 @@ function OrdersPage({ data, setData, t, money, notify }: PageProps) {
       return { menuItemId, name: item.name, quantity, price: item.price };
     });
     if (!items.length) { setError(t.noItems); return; }
-    const number = `#${1049 + data.orders.length}`;
+    const number = `#${Date.now().toString().slice(-8)}`;
     const order: Order = { id: id(), number, source, status: 'new', total: items.reduce((sum, item) => sum + item.price * item.quantity, 0), createdAt: new Date().toISOString(), items };
     setData(current => ({ ...current, orders: [order, ...current.orders] })); setOpen(false); setQuantities({}); setError(''); notify(t.orderCreated);
   };
@@ -481,7 +484,7 @@ function SettingsPage({ data, setData, t, rtl, notify }: Omit<PageProps, 'money'
         <div className="setting-row"><div><div className="setting-label">{t.currency}</div><div className="setting-description">{t.currencyDesc}</div></div><div className="currency-grid">{['SAR', 'AED', 'USD', 'EUR', 'EGP'].map(currency => <button key={currency} className={`currency-choice ${data.currency === currency ? 'selected' : ''}`} onClick={() => chooseCurrency(currency)} data-testid={`button-currency-${currency}`}>{currency}</button>)}</div></div>
         <div className="setting-row"><div><div className="setting-label">{rtl ? 'اتجاه العرض' : 'Layout direction'}</div><div className="setting-description">{rtl ? 'يتغير تلقائياً حسب لغة الواجهة' : 'Follows the selected language automatically'}</div></div><span className="pill pill-cyan">{rtl ? 'RTL' : 'LTR'}</span></div>
       </section>
-      <aside className="card settings-card"><div className="empty-icon" style={{ marginInlineStart: 0 }}><Package size={19} /></div><div className="section-title">{t.dataInfo}</div><p className="section-caption" style={{ lineHeight: 1.7, marginTop: 9 }}>{t.dataDesc}</p><div className="hint-box" style={{ marginTop: 18 }}>{rtl ? 'ابدأ مباشرة — لا يوجد تسجيل دخول أو إعداد خادم.' : 'Start right away — no account or server setup needed.'}</div><div className="section-caption">{rtl ? `أصناف القائمة: ${data.menu.length} · الطلبات: ${data.orders.length}` : `Menu items: ${data.menu.length} · Orders: ${data.orders.length}`}</div></aside>
+      <aside className="card settings-card"><div className="empty-icon" style={{ marginInlineStart: 0 }}><Package size={19} /></div><div className="section-title">{t.dataInfo}</div><p className="section-caption" style={{ lineHeight: 1.7, marginTop: 9 }}>{t.dataDesc}</p><div className="hint-box" style={{ marginTop: 18 }}>{rtl ? 'ابدأ مباشرة — لا يوجد تسجيل دخول أو إعداد خادم.' : 'Your account connects this workspace to the cloud database.'}</div><div className="section-caption">{rtl ? `أصناف القائمة: ${data.menu.length} · الطلبات: ${data.orders.length}` : `Menu items: ${data.menu.length} · Orders: ${data.orders.length}`}</div></aside>
     </div>
   </>;
 }

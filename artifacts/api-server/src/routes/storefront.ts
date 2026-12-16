@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db, menuItemsTable, restaurantsTable } from "@workspace/db";
 
 const router: IRouter = Router();

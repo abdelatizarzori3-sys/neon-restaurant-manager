@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, ChefHat, Clock3, Flame, Minus, Plus, Search, ShoppingBag, Sparkles, Utensils, X } from 'lucide-react';
+import { ArrowLeft, ChefHat, Clock3, Flame, Minus, Plus, Search, ShoppingBag, Sparkles, Utensils, X } from 'lucide-react';
 
 type MenuItem = { id: string; name: string; category: string; description: string; price: number };
 type StoreData = { restaurant: { name: string; slug: string; currency: string }; menu: MenuItem[] };
@@ -8,16 +8,16 @@ type CartLine = { item: MenuItem; quantity: number };
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 const foodImages = [
   'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=900&q=85',
-  'https://images.unsplash.com/photo- pasta-?w=900&q=85',
+  'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=900&q=85',
   'https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?w=900&q=85',
   'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=900&q=85',
-  'https://images.unsplash.com/photo-1551024506-0 宕?w=900&q=85',
+  'https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=900&q=85',
 ];
 const categoryImage = (category: string, index: number) => {
   const value = category.toLowerCase();
   if (value.includes('مشروب') || value.includes('drink')) return 'https://images.unsplash.com/photo-1517701604599-bb29b565090c?w=900&q=85';
   if (value.includes('حل') || value.includes('dessert')) return 'https://images.unsplash.com/photo-1565958011703-44f9829ba187?w=900&q=85';
-  if (value.includes('سلط') || value.includes('مقبل') || value.includes('salad')) return 'https://images.unsplash.com/photo-1512621776951-a57141f2e <escape>?</escape>e?w=900&q=85';
+  if (value.includes('سلط') || value.includes('مقبل') || value.includes('salad')) return 'https://images.unsplash.com/photo-1512621776951-a57141f2e9e?w=900&q=85';
   if (value.includes('بيتزا') || value.includes('pizza')) return 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=900&q=85';
   if (value.includes('برجر') || value.includes('burger')) return 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=900&q=85';
   return ['https://images.unsplash.com/photo-1547592180-85f173990554?w=900&q=85','https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=900&q=85','https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?w=900&q=85'][index % 3];
@@ -32,7 +32,6 @@ export default function Storefront() {
   const [query, setQuery] = useState('');
   const [cart, setCart] = useState<Record<string, CartLine>>({});
   const [cartOpen, setCartOpen] = useState(false);
-  const [notice, setNotice] = useState('');
 
   useEffect(() => {
     let active = true;

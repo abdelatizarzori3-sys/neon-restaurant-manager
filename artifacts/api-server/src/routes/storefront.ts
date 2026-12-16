@@ -26,11 +26,12 @@ router.get("/store/:slug", async (req, res): Promise<void> => {
     category: menuItemsTable.category,
     description: menuItemsTable.description,
     price: menuItemsTable.price,
+    available: menuItemsTable.available,
   }).from(menuItemsTable).where(eq(menuItemsTable.restaurantId, restaurant.id));
   res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
   res.json({
     restaurant: { name: restaurant.name, slug: restaurant.slug, currency: restaurant.currency },
-    menu: menu.map(item => ({ ...item, price: Number(item.price) })),
+    menu: menu.filter(item => item.available).map(({ available: _available, ...item }) => ({ ...item, price: Number(item.price) })),
   });
 });
 

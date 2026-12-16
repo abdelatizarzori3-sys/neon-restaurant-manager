@@ -134,6 +134,7 @@ export function useCloudWorkspace(readStore: () => StoreData, emptyData: StoreDa
       } catch (error) {
         if (!cancelled) {
           localStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(STORE_KEY);
           setToken("");
           setAccount(null);
           setToast(error instanceof Error ? error.message : "تعذر الاتصال بالخادم.");
@@ -186,6 +187,7 @@ export function useCloudWorkspace(readStore: () => StoreData, emptyData: StoreDa
   const logout = async () => {
     try { await apiFetch("/auth/logout", token, { method: "POST" }); } catch { /* complete local logout even offline */ }
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(STORE_KEY);
     setToken("");
     setReady(false);
     setAccount(null);

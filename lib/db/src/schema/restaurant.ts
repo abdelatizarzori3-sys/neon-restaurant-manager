@@ -119,3 +119,30 @@ export const auditLogsTable = pgTable("audit_logs", {
   metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
   ...timestamps,
 }, (table) => [index("audit_logs_restaurant_created_idx").on(table.restaurantId, table.createdAt)]);
+
+
+export const subscriptionPlansTable = pgTable("subscription_plans", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  code: text("code").notNull(),
+  name: text("name").notNull(),
+  monthlyPrice: numeric("monthly_price", { precision: 12, scale: 2 }).notNull(),
+  currency: text("currency").notNull().default("SAR"),
+  limits: jsonb("limits").$type<Record<string, number>>().notNull().default({}),
+  features: jsonb("features").$type<string[]>().notNull().default([]),
+  active: boolean("active").notNull().default(true),
+  ...timestamps,
+}, (table) => [uniqueIndex("subscription_plans_code_unique").on(table.code)]);
+
+export const restaurantSubscriptionsTable = pgTable("restaurant_subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  restaurantId: uuid("restaurant_id").notNull().references(() => restaurantsTable.id, { onDelete: "cascade" }),
+  planId: uuid("plan_id").notNull().references(() => subscriptionPlansTable.id, { onDelete: "restrict" }),
+  status: text("status").notNull().default("trialing"),
+  billingInterval: text("billing_interval").notNull().default("month"),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull().defaultNow(),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  ...timestamps,
+}, (table) => [
+  index("restaurant_subscriptions_restaurant_idx").on(table.restaurantId),
+  index("restaurant_subscriptions_status_idx").on(table.status),
+]);

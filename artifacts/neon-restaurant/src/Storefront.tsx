@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ArrowLeft, ChefHat, Clock3, Flame, Minus, Plus, Search, ShoppingBag, Sparkles, Utensils, X } from 'lucide-react';
 
 type MenuItem = { id: string; name: string; category: string; description: string; price: number };
-type StoreData = { restaurant: { name: string; slug: string; currency: string }; menu: MenuItem[] };
+type StoreData = { restaurant: { name: string; slug: string; currency: string }; menu: MenuItem[]; payment?: { required: boolean; available: boolean; provider: string; message: string } };
 type CartLine = { item: MenuItem; quantity: number };
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
@@ -88,6 +88,10 @@ export default function Storefront() {
   const submitOrder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!store || !lines.length || submitting) return;
+    if (!store.payment?.available) {
+      setCheckoutError(store.payment?.message || 'الدفع الإلكتروني غير مفعّل لهذا المطعم حالياً.');
+      return;
+    }
     setSubmitting(true);
     setCheckoutError('');
     try {
@@ -158,8 +162,8 @@ export default function Storefront() {
         {fulfillmentType === 'delivery' && <label style={{display:'grid',gap:6,fontSize:13,fontWeight:600}}>عنوان التوصيل<input required minLength={5} maxLength={500} value={deliveryAddress} onChange={e=>setDeliveryAddress(e.target.value)} placeholder="المدينة، الحي، الشارع، رقم المبنى" style={{padding:12,border:'1px solid #ddd',borderRadius:10,font:'inherit'}}/></label>}
         <label style={{display:'grid',gap:6,fontSize:13,fontWeight:600}}>ملاحظات إضافية (اختياري)<textarea maxLength={500} value={customerNotes} onChange={e=>setCustomerNotes(e.target.value)} placeholder="أي تعليمات للمطعم..." rows={2} style={{padding:12,border:'1px solid #ddd',borderRadius:10,font:'inherit',resize:'vertical'}}/></label>
         {checkoutError && <p role="alert" style={{color:'#b42318',fontSize:13}}>{checkoutError}</p>}
-        <button className="store-checkout-disabled" type="submit" disabled={submitting} style={{background:'#183d32',color:'#fff',opacity:submitting?.65:1}}>{submitting ? 'جارٍ إرسال الطلب...' : 'تأكيد وإرسال الطلب'}</button>
-        <small style={{color:'#777',lineHeight:1.7}}>سيتم إرسال الطلب إلى المطعم. الدفع الإلكتروني غير مفعّل حالياً؛ يتم تنسيق الدفع مع المطعم.</small>
+        <button className="store-checkout-disabled" type="submit" disabled={submitting || !store.payment?.available} style={{background:'#183d32',color:'#fff',opacity:(submitting || !store.payment?.available)?.55:1}}>{submitting ? 'جارٍ تجهيز الدفع...' : store.payment?.available ? 'المتابعة إلى الدفع الآمن' : 'الدفع غير متاح حالياً'}</button>
+        <small style={{color:'#777',lineHeight:1.7}}>{store.payment?.message || 'لن يتم إرسال الطلب قبل تأكيد الدفع الإلكتروني.'}</small>
       </form></>
       : <div className="store-empty"><ShoppingBag size={28}/><strong>سلتك فارغة</strong><span>أضف بعض الأطباق اللذيذة لتبدأ.</span></div>}</aside></div>}
   </main>;

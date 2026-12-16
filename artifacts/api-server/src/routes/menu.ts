@@ -4,9 +4,25 @@ import { ParseMenuImageBody, ParseMenuImageResponse } from "@workspace/api-zod";
 const router: IRouter = Router();
 const DAILY_IMPORT_LIMIT = 30;
 const RATE_WINDOW_MS = 24 * 60 * 60 * 1000;
+const importWindows = new Map<string, { startedAt: number; count: number }>();
 
-let importWindowStartedAt = Date.now();
-let importsInWindow = 0;
+function consumeImport(ip: string, now: number): boolean {
+  let window = importWindows.get(ip);
+  if (!window || now - window.startedAt >= RATE_WINDOW_MS) {
+    window = { startedAt: now, count: 0 };
+    importWindows.set(ip, window);
+  }
+  // Bound memory if this process is exposed to many distinct client IPs.
+  if (importWindows.size > 10_000) {
+    for (const [key, value] of importWindows) {
+      if (now - value.startedAt >= RATE_WINDOW_MS) importWindows.delete(key);
+      if (importWindows.size <= 8_000) break;
+    }
+  }
+  if (window.count >= DAILY_IMPORT_LIMIT) return false;
+  window.count += 1;
+  return true;
+}
 
 router.post("/menu/parse", async (req, res): Promise<void> => {
   const parsed = ParseMenuImageBody.safeParse(req.body);
@@ -16,17 +32,17 @@ router.post("/menu/parse", async (req, res): Promise<void> => {
   }
 
   const { mimeType, imageBase64 } = parsed.data;
-  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) {
+  if (
+    imageBase64.length > 7_000_000 ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64) ||
+    imageBase64.length % 4 !== 0
+  ) {
     res.status(400).json({ error: "The uploaded image is not valid base64." });
     return;
   }
 
-  const now = Date.now();
-  if (now - importWindowStartedAt >= RATE_WINDOW_MS) {
-    importWindowStartedAt = now;
-    importsInWindow = 0;
-  }
-  if (importsInWindow >= DAILY_IMPORT_LIMIT) {
+  const clientIp = req.ip || req.socket.remoteAddress || "unknown";
+  if (!consumeImport(clientIp, Date.now())) {
     res.status(429).json({ error: "Daily menu import limit reached. Try again tomorrow." });
     return;
   }
@@ -37,19 +53,19 @@ router.post("/menu/parse", async (req, res): Promise<void> => {
     return;
   }
 
-  importsInWindow += 1;
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: "gpt-5.4-mini",
-      max_completion_tokens: 8192,
-      response_format: { type: "json_object" },
-      messages: [
-        {
+  try {
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      signal: AbortSignal.timeout(30_000),
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: process.env.OPENAI_MENU_MODEL ?? "gpt-5.4-mini",
+        max_completion_tokens: 8192,
+        response_format: { type: "json_object" },
+        messages: [{
           role: "user",
           content: [
             {
@@ -58,48 +74,47 @@ router.post("/menu/parse", async (req, res): Promise<void> => {
             },
             {
               type: "image_url",
-              image_url: {
-                url: `data:${mimeType};base64,${imageBase64}`,
-                detail: "high",
-              },
+              image_url: { url: `data:${mimeType};base64,${imageBase64}`, detail: "high" },
             },
           ],
-        },
-      ],
-    }),
-  });
+        }],
+      }),
+    });
 
-  if (!response.ok) {
-    req.log.error({ status: response.status }, "Menu image extraction failed");
-    res.status(502).json({ error: "Could not read this menu image. Please try a clearer image." });
-    return;
+    if (!response.ok) {
+      req.log.error({ status: response.status }, "Menu image extraction failed");
+      res.status(502).json({ error: "Could not read this menu image. Please try a clearer image." });
+      return;
+    }
+
+    const payload = await response.json() as {
+      choices?: Array<{ message?: { content?: string | null } }>;
+    };
+    const content = payload.choices?.[0]?.message?.content;
+    if (!content) {
+      res.status(502).json({ error: "The menu reader returned no results." });
+      return;
+    }
+
+    let extraction: unknown;
+    try {
+      extraction = JSON.parse(content);
+    } catch {
+      res.status(502).json({ error: "The menu reader returned an unreadable response." });
+      return;
+    }
+
+    const result = ParseMenuImageResponse.safeParse(extraction);
+    if (!result.success) {
+      req.log.warn({ error: result.error.message }, "Menu extraction response failed validation");
+      res.status(502).json({ error: "The extracted menu could not be validated." });
+      return;
+    }
+    res.json(result.data);
+  } catch (error) {
+    req.log.error({ err: error }, "Menu image extraction request failed");
+    res.status(502).json({ error: "Menu extraction timed out or the provider is unavailable." });
   }
-
-  const payload = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string | null } }>;
-  };
-  const content = payload.choices?.[0]?.message?.content;
-  if (!content) {
-    res.status(502).json({ error: "The menu reader returned no results." });
-    return;
-  }
-
-  let extraction: unknown;
-  try {
-    extraction = JSON.parse(content);
-  } catch {
-    res.status(502).json({ error: "The menu reader returned an unreadable response." });
-    return;
-  }
-
-  const result = ParseMenuImageResponse.safeParse(extraction);
-  if (!result.success) {
-    req.log.warn({ error: result.error.message }, "Menu extraction response failed validation");
-    res.status(502).json({ error: "The extracted menu could not be validated." });
-    return;
-  }
-
-  res.json(result.data);
 });
 
 export default router;

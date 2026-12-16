@@ -10,6 +10,7 @@ import {
   Utensils, X,
 } from 'lucide-react';
 import './index.css';
+import Storefront from './Storefront';
 
 type MenuItem = { id: string; name: string; category: string; price: number; description: string; available: boolean };
 type OrderItem = { menuItemId: string | null; name: string; quantity: number; price: number };
@@ -498,5 +499,6 @@ function timeAgo(date: string, rtl: boolean) {
 }
 
 export default function Root() {
-  return <QueryClientProvider client={queryClient}><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><App /></WouterRouter></QueryClientProvider>;
+  const isStorefront = window.location.pathname.startsWith('/store/');
+  return <QueryClientProvider client={queryClient}><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>{isStorefront ? <Storefront /> : <App />}</WouterRouter></QueryClientProvider>;
 }

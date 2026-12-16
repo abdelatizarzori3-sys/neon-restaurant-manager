@@ -65,6 +65,7 @@ async function getContext(req: Request, res: Response) {
     restaurantId: membershipsTable.restaurantId,
     role: membershipsTable.role,
     name: restaurantsTable.name,
+    slug: restaurantsTable.slug,
     currency: restaurantsTable.currency,
   }).from(membershipsTable)
     .innerJoin(restaurantsTable, eq(membershipsTable.restaurantId, restaurantsTable.id))
@@ -98,7 +99,7 @@ router.get("/workspace", async (req, res): Promise<void> => {
     itemsByOrder.set(item.orderId, bucket);
   }
   res.json({
-    restaurant: { id: restaurantId, name: context.name, currency: context.currency, role: context.role },
+    restaurant: { id: restaurantId, name: context.name, slug: context.slug, currency: context.currency, role: context.role },
     menu: menuRows.map(row => ({ id: row.id, name: row.name, category: row.category, description: row.description, price: Number(row.price), available: row.available })),
     orders: orderRows.map(row => ({
       id: row.id, number: row.orderNumber, source: row.source, status: row.status,

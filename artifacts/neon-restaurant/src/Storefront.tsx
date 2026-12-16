@@ -118,7 +118,7 @@ export default function Storefront() {
 
   return <main className="store-shell" dir="rtl">
     <header className="store-header">
-      <a className="store-brand" href="#"><span className="store-brand-icon"><Utensils size={20}/></span><span><strong>{store.restaurant.name}</strong><small>قائمة الطعام الرقمية</small></span></a>
+      <a className="store-brand" href="#"><span className="store-brand-icon"><ChefHat size={22} strokeWidth={1.9}/></span><span><strong>{store.restaurant.name}</strong><small>قائمة الطعام الرقمية</small></span></a>
       <div className="store-header-actions"><a href="/" className="store-admin-link" aria-label="الانتقال إلى لوحة إدارة المطعم" style={{ color: "#344b36", border: "1px solid #d9dfd1", borderRadius: 24, padding: "9px 13px", fontSize: 12, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>إدارة المطعم ↗</a><span className="store-open"><i/> مفتوح لاستقبال الطلبات</span><button className="store-cart-top" onClick={() => setCartOpen(true)}><ShoppingBag size={18}/><span>سلتي</span><b>{count}</b></button></div>
     </header>
     <section className="store-hero">

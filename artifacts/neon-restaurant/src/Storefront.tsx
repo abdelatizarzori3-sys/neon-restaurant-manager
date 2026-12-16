@@ -124,6 +124,20 @@ export default function Storefront() {
       <div className="store-hero-copy"><span className="store-kicker"><Sparkles size={14}/> نكهة تستحق التجربة</span><h1>كل لقمة،<br/><em>لحظة مميزة.</em></h1><p>اكتشف قائمتنا المختارة بعناية، وحضّر طلبك بكل سهولة.</p><a href="#menu" className="store-hero-link">اكتشف القائمة <ArrowLeft size={17}/></a><div className="store-hero-meta"><span><Clock3 size={15}/> تحضير طازج</span><span><Flame size={15}/> مذاق مميز</span></div></div>
       <div className="store-hero-art"><div className="store-hero-glow"/><img src="https://images.unsplash.com/photo-1547592180-85f173990554?w=1200&q=90" alt="طبق طعام شهي"/><div className="store-hero-stamp"><span>طازج</span><strong>كل يوم</strong></div></div>
     </section>
+    <section className="store-featured" aria-label="اختيارات مميزة">
+      <div className="store-featured-heading">
+        <div><span className="store-kicker">ابدأ من هنا</span><h2>شيء لذيذ ينتظرك</h2><p>اختر طبقك، ودع الباقي علينا.</p></div>
+        <a href="#menu">كل القائمة <ArrowLeft size={16}/></a>
+      </div>
+      <div className="store-featured-row">
+        {store.menu.slice(0, 3).map((item, index) => <button className="store-featured-card" key={item.id} onClick={() => add(item)} aria-label={`أضف ${item.name} إلى السلة`}>
+          <img src={foodImage(item, index)} alt="" loading="lazy"/>
+          <span className="store-featured-overlay"/>
+          <span className="store-featured-copy"><small>{item.category}</small><strong>{item.name}</strong><b>{money(item.price)}</b></span>
+          <i><Plus size={18}/></i>
+        </button>)}
+      </div>
+    </section>
     <section className="store-menu-section" id="menu">
       <div className="store-section-head"><div><span className="store-kicker">اختياراتنا</span><h2>قائمة الطعام</h2><p>أطباق تحضّر بشغف، ومذاق يبقى في الذاكرة.</p></div><div className="store-search"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="ابحث عن طبقك المفضل..."/></div></div>
       <div className="store-categories">{categories.map(item => <button key={item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)}>{item}</button>)}</div>

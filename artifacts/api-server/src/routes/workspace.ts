@@ -121,35 +121,24 @@ router.put("/workspace/sync", async (req, res): Promise<void> => {
   const restaurantId = context.restaurantId;
   await db.transaction(async tx => {
     const menuIdsUsedByOrders = [...new Set(orders.flatMap(order => order.items.map(item => item.menuItemId).filter((id): id is string => Boolean(id))))];
-    if (menuIdsUsedByOrders.length) {
+    const incomingMenuIds = new Set(menu.map(item => item.id));
+    const existingMenuIds = menuIdsUsedByOrders.filter(id => !incomingMenuIds.has(id));
+    if (existingMenuIds.length) {
       const ownedMenu = await tx.select({ id: menuItemsTable.id }).from(menuItemsTable)
-        .where(and(eq(menuItemsTable.restaurantId, restaurantId), inArray(menuItemsTable.id, menuIdsUsedByOrders)));
-      if (ownedMenu.length !== menuIdsUsedByOrders.length) {
+        .where(and(eq(menuItemsTable.restaurantId, restaurantId), inArray(menuItemsTable.id, existingMenuIds)));
+      if (ownedMenu.length !== existingMenuIds.length) {
         throw new Error("An order references a menu item outside this restaurant.");
       }
     }
-    const ids = [
-      ...menu.map(item => item.id), ...orders.map(item => item.id),
-      ...stock.map(item => item.id), ...expenses.map(item => item.id),
-    ];
-    if (ids.length) {
-      const foreignRows = await Promise.all([
-        tx.select({ id: menuItemsTable.id }).from(menuItemsTable).where(inArray(menuItemsTable.id, ids)),
-        tx.select({ id: ordersTable.id }).from(ordersTable).where(inArray(ordersTable.id, ids)),
-        tx.select({ id: inventoryItemsTable.id }).from(inventoryItemsTable).where(inArray(inventoryItemsTable.id, ids)),
-        tx.select({ id: expensesTable.id }).from(expensesTable).where(inArray(expensesTable.id, ids)),
-      ]);
-      const ownedIds = new Set([...foreignRows[0], ...foreignRows[1], ...foreignRows[2], ...foreignRows[3]].map(row => row.id));
-      // IDs may be reused across entity tables only if each existing record belongs to this tenant.
-      const [foreignMenu, foreignOrders, foreignStock, foreignExpenses] = await Promise.all([
-        tx.select({ id: menuItemsTable.id }).from(menuItemsTable).where(inArray(menuItemsTable.id, ids)),
-        tx.select({ id: ordersTable.id }).from(ordersTable).where(inArray(ordersTable.id, ids)),
-        tx.select({ id: inventoryItemsTable.id }).from(inventoryItemsTable).where(inArray(inventoryItemsTable.id, ids)),
-        tx.select({ id: expensesTable.id }).from(expensesTable).where(inArray(expensesTable.id, ids)),
-      ]);
-      const foreignCount = foreignMenu.length + foreignOrders.length + foreignStock.length + foreignExpenses.length;
-      if (foreignCount && ownedIds.size === 0) throw new Error("Workspace identifier conflict.");
-    }
+    const [existingMenu, existingOrders, existingStock, existingExpenses] = await Promise.all([
+      menu.length ? tx.select({ id: menuItemsTable.id, restaurantId: menuItemsTable.restaurantId }).from(menuItemsTable).where(inArray(menuItemsTable.id, menu.map(item => item.id))) : [],
+      orders.length ? tx.select({ id: ordersTable.id, restaurantId: ordersTable.restaurantId }).from(ordersTable).where(inArray(ordersTable.id, orders.map(item => item.id))) : [],
+      stock.length ? tx.select({ id: inventoryItemsTable.id, restaurantId: inventoryItemsTable.restaurantId }).from(inventoryItemsTable).where(inArray(inventoryItemsTable.id, stock.map(item => item.id))) : [],
+      expenses.length ? tx.select({ id: expensesTable.id, restaurantId: expensesTable.restaurantId }).from(expensesTable).where(inArray(expensesTable.id, expenses.map(item => item.id))) : [],
+    ]);
+    const hasForeignRecord = [...existingMenu, ...existingOrders, ...existingStock, ...existingExpenses]
+      .some(row => row.restaurantId !== restaurantId);
+    if (hasForeignRecord) throw new Error("Workspace identifier belongs to another restaurant.");
     for (const item of menu) {
       await tx.insert(menuItemsTable).values({
         id: item.id, restaurantId, name: item.name, category: item.category,

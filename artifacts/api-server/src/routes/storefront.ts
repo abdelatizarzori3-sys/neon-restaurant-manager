@@ -35,8 +35,13 @@ function allowCheckout(ip: string, now: number): boolean {
 
 
 
-router.post("/store/:slug/orders", async (req, res): Promise<void> => {
-  const slug = String(req.params.slug ?? "").trim().toLowerCase();
+router.post("/store/:slug/orders", async (_req, res): Promise<void> => {
+  res.status(503).json({
+    error: "الدفع الإلكتروني المسبق غير مفعّل لهذا المطعم بعد. لم يتم إنشاء أي طلب أو تحصيل أي مبلغ.",
+    code: "PREPAID_CHECKOUT_NOT_CONFIGURED",
+  });
+  return;
+  const slug = String(_req.params.slug ?? "").trim().toLowerCase();
   if (!/^[a-z0-9-]{3,80}$/.test(slug)) {
     res.status(400).json({ error: "Invalid restaurant link." });
     return;
@@ -152,6 +157,12 @@ router.get("/store/:slug", async (req, res): Promise<void> => {
   res.json({
     restaurant: { name: restaurant.name, slug: restaurant.slug, currency: restaurant.currency },
     menu: menu.filter(item => item.available).map(({ available: _available, ...item }) => ({ ...item, price: Number(item.price) })),
+    payment: {
+      required: true,
+      available: false,
+      provider: "Moyasar",
+      message: "الدفع الإلكتروني لهذا المطعم لم يُفعّل بعد. لن يتم إرسال الطلب قبل إتمام الدفع الآمن.",
+    },
   });
 });
 

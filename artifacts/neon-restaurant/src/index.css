@@ -407,3 +407,22 @@ select option { background:#191e25; }
   .store-food-info p{font-size:10.5px;line-height:1.85}
   .store-food-info strong{font-size:12px}
 }
+
+
+/* Dish details sheet */
+.store-food-card{cursor:pointer}
+.store-food-card:focus-visible{outline:3px solid #c47a45;outline-offset:4px}
+.store-dish-backdrop{position:fixed;inset:0;z-index:120;background:#171b16c9;backdrop-filter:blur(8px);display:grid;place-items:center;padding:20px}
+.store-dish-dialog{position:relative;width:min(100%,560px);max-height:min(90vh,820px);overflow:auto;border-radius:26px;background:#fffaf3;box-shadow:0 28px 90px #0005;animation:storeDishIn .22s ease-out}
+.store-dish-close{position:absolute;z-index:2;top:13px;left:13px;width:42px;height:42px;border:1px solid #ffffff80;border-radius:50%;display:grid;place-items:center;background:#fffaf0eF;color:#302c25}
+.store-dish-photo{display:block;width:100%;height:clamp(210px,38vh,330px);object-fit:cover}
+.store-dish-details{padding:25px 27px 27px}
+.store-dish-kicker{display:inline-flex;padding:6px 12px;border-radius:30px;background:#f4e7d5;color:#98582f;font-size:11px;font-weight:700}
+.store-dish-details h2{font-family:'Alexandria','IBM Plex Sans Arabic',sans-serif;font-size:clamp(24px,5vw,32px);line-height:1.5;margin:13px 0 8px;color:#292820}
+.store-dish-restaurant{display:flex;align-items:center;gap:8px;color:#98603b;font-size:13px;font-weight:700;margin:0 0 18px}
+.store-dish-description{font-size:14px;line-height:2.15;color:#71695e;margin:0 0 23px;white-space:pre-line}
+.store-dish-bottom{display:flex;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid #eee2d2;padding-top:19px}
+.store-dish-bottom>strong{font:700 20px 'DM Sans','IBM Plex Sans Arabic',sans-serif;color:#a65f36}
+.store-dish-bottom>button{display:flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:13px;padding:13px 19px;background:linear-gradient(120deg,#b66d3d,#74432d);color:#fff;font-family:'IBM Plex Sans Arabic',sans-serif;font-size:12px;font-weight:700}
+@keyframes storeDishIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:600px){.store-dish-backdrop{align-items:end;padding:10px}.store-dish-dialog{border-radius:23px 23px 18px 18px;max-height:88vh}.store-dish-photo{height:230px}.store-dish-details{padding:20px 19px 22px}.store-dish-description{font-size:13px;line-height:2}.store-dish-bottom>button{padding:12px 14px}}

@@ -413,7 +413,7 @@ function OrdersPage({ data, setData, t, money, notify }: PageProps) {
     if (!window.confirm(t.confirmDelete)) return;
     setData(current => ({ ...current, orders: current.orders.filter(row => row.id !== order.id) })); notify(t.removed);
   };
-  const sourceName = (value: string) => value === 'online' ? (rtl ? 'طلب إلكتروني' : 'Online') : value === 'pickup' ? t.pickup : value === 'delivery' ? t.delivery : t.dineIn;
+  const sourceName = (value: string) => value === 'online' ? (t === words.ar ? 'طلب إلكتروني' : 'Online') : value === 'pickup' ? t.pickup : value === 'delivery' ? t.delivery : t.dineIn;
   return <>
     <PageHeader eyebrow={t.orders} title={t.ordersTitle} subtitle={t.ordersSub} action={<button className="btn" onClick={() => { setOpen(true); setError(''); }} data-testid="button-create-order"><Plus size={15} />{t.newOrder}</button>} />
     <div className="card table-card">

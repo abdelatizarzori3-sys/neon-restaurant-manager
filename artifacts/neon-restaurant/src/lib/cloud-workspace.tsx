@@ -116,7 +116,7 @@ export function useCloudWorkspace(readStore: () => StoreData, emptyData: StoreDa
           });
           const orders = (legacy.orders ?? []).map(order => ({
             ...order, id: crypto.randomUUID(),
-            items: order.items.map(item => ({ ...item, menuItemId: menuMap.get(item.menuItemId) ?? null })),
+            items: order.items.map(item => ({ ...item, menuItemId: item.menuItemId ? menuMap.get(item.menuItemId) ?? null : null })),
           }));
           const stock = (legacy.stock ?? []).map(item => ({ ...item, id: crypto.randomUUID() }));
           const expenses = (legacy.expenses ?? []).map(item => ({ ...item, id: crypto.randomUUID() }));

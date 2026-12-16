@@ -1,8 +1,16 @@
 import express, { type Express } from "express";
 import cors from "cors";
-import pinoHttp from "pino-http";
+import pinoHttpModule from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
+
+const pinoHttp = pinoHttpModule as unknown as (options: {
+  logger: typeof logger;
+  serializers: {
+    req: (req: { id?: string; method?: string; url?: string }) => unknown;
+    res: (res: { statusCode: number }) => unknown;
+  };
+}) => express.RequestHandler;
 
 const app: Express = express();
 const configuredOrigins = (process.env.CORS_ORIGINS ?? "")

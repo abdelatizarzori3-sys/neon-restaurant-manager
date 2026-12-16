@@ -80,7 +80,7 @@ const words = {
     low: 'منخفض', healthy: 'جيد', noStock: 'لا توجد أصناف مخزون', noStockText: 'أضف أول صنف لتعرف ما تحتاجه قبل وقت الذروة.',
     expenseTitle: 'البند', expenseCategory: 'التصنيف', amount: 'المبلغ', date: 'التاريخ', expenseTotal: 'إجمالي اليوم', noExpenses: 'لا توجد مصروفات بعد', noExpensesText: 'سجّل التكاليف اليومية لتعرف أين تذهب المصروفات.',
     language: 'لغة الواجهة', langDesc: 'اختر اللغة واتجاه العرض المناسب لك.', currency: 'العملة', currencyDesc: 'تُستخدم في الأسعار والمبيعات والمصروفات.', arabic: 'العربية', english: 'English', save: 'حفظ', cancel: 'إلغاء',
-    restaurant: 'مطعم نيون', independent: 'مطعم مستقل · مساحة محلية', dataInfo: 'بياناتك محفوظة على هذا الجهاز', dataDesc: 'بيانات المطعم محفوظة في هذا المتصفح فقط. تُرسل صورة القائمة المحددة إلى OpenAI عند طلب استخراج الأصناف.',
+    restaurant: 'مطعم نيون', independent: 'مساحة تشغيل سحابية', dataInfo: 'بيانات مطعمك متزامنة', dataDesc: 'تُحفظ القائمة والطلبات والمخزون والمصروفات في قاعدة بيانات المطعم، وتُحمى بحسابك وصلاحيات مساحة العمل.',
     add: 'إضافة', update: 'حفظ التغييرات', saved: 'تم الحفظ', removed: 'تم الحذف', confirmDelete: 'هل تريد حذف هذا العنصر؟', noAvailableItems: 'أضف أصنافاً متاحة للقائمة أولاً.',
     fileError: 'نوع الملف غير مدعوم أو حجمه أكبر من 5 ميجابايت. اختر PNG أو JPG أو WEBP أو CSV.', csvError: 'تعذرت قراءة ملف CSV. تأكد من وجود أعمدة للاسم والسعر.', parseError: 'تعذر استخراج القائمة الآن. حاول مرة أخرى أو أضف الأصناف يدوياً.',
   },
@@ -106,7 +106,7 @@ const words = {
     low: 'Low', healthy: 'In stock', noStock: 'No inventory items', noStockText: 'Add your first stock item to know what you need before the rush.',
     expenseTitle: 'Expense', expenseCategory: 'Category', amount: 'Amount', date: 'Date', expenseTotal: "Today's total", noExpenses: 'No expenses yet', noExpensesText: 'Log daily costs to see where your money goes.',
     language: 'Interface language', langDesc: 'Choose the language and reading direction that works for you.', currency: 'Currency', currencyDesc: 'Used across menu prices, sales, and expenses.', arabic: 'العربية', english: 'English', save: 'Save', cancel: 'Cancel',
-    restaurant: 'Neon Kitchen', independent: 'Independent restaurant · Local workspace', dataInfo: 'Your data stays on this device', dataDesc: 'Restaurant data stays in this browser. A selected menu photo is sent to OpenAI when you request item extraction.',
+    restaurant: 'Neon Kitchen', independent: 'Cloud restaurant workspace', dataInfo: 'Your restaurant data is synchronized', dataDesc: 'Menu, orders, inventory, and expenses are stored in your restaurant database and protected by your workspace account.',
     add: 'Add', update: 'Save changes', saved: 'Saved', removed: 'Deleted', confirmDelete: 'Delete this item?', noAvailableItems: 'Add available menu items first.',
     fileError: 'Unsupported file type or larger than 5 MB. Choose PNG, JPG, WEBP, or CSV.', csvError: 'Could not read this CSV. Make sure it has name and price columns.', parseError: "Couldn't extract the menu. Try again or add items manually.",
   },
@@ -483,7 +483,7 @@ function SettingsPage({ data, setData, t, rtl, notify }: Omit<PageProps, 'money'
         <div className="setting-row"><div><div className="setting-label">{t.currency}</div><div className="setting-description">{t.currencyDesc}</div></div><div className="currency-grid">{['SAR', 'AED', 'USD', 'EUR', 'EGP'].map(currency => <button key={currency} className={`currency-choice ${data.currency === currency ? 'selected' : ''}`} onClick={() => chooseCurrency(currency)} data-testid={`button-currency-${currency}`}>{currency}</button>)}</div></div>
         <div className="setting-row"><div><div className="setting-label">{rtl ? 'اتجاه العرض' : 'Layout direction'}</div><div className="setting-description">{rtl ? 'يتغير تلقائياً حسب لغة الواجهة' : 'Follows the selected language automatically'}</div></div><span className="pill pill-cyan">{rtl ? 'RTL' : 'LTR'}</span></div>
       </section>
-      <aside className="card settings-card"><div className="empty-icon" style={{ marginInlineStart: 0 }}><Package size={19} /></div><div className="section-title">{t.dataInfo}</div><p className="section-caption" style={{ lineHeight: 1.7, marginTop: 9 }}>{t.dataDesc}</p><div className="hint-box" style={{ marginTop: 18 }}>{rtl ? 'ابدأ مباشرة — لا يوجد تسجيل دخول أو إعداد خادم.' : 'Start right away — no account or server setup needed.'}</div><div className="section-caption">{rtl ? `أصناف القائمة: ${data.menu.length} · الطلبات: ${data.orders.length}` : `Menu items: ${data.menu.length} · Orders: ${data.orders.length}`}</div></aside>
+      <aside className="card settings-card"><div className="empty-icon" style={{ marginInlineStart: 0 }}><Package size={19} /></div><div className="section-title">{t.dataInfo}</div><p className="section-caption" style={{ lineHeight: 1.7, marginTop: 9 }}>{t.dataDesc}</p><div className="hint-box" style={{ marginTop: 18 }}>{rtl ? 'ابدأ مباشرة — لا يوجد تسجيل دخول أو إعداد خادم.' : 'Your account connects this workspace to the cloud database.'}</div><div className="section-caption">{rtl ? `أصناف القائمة: ${data.menu.length} · الطلبات: ${data.orders.length}` : `Menu items: ${data.menu.length} · Orders: ${data.orders.length}`}</div></aside>
     </div>
   </>;
 }

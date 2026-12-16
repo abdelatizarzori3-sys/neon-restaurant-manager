@@ -106,7 +106,7 @@ export default function Storefront() {
   return <main className="store-shell" dir="rtl">
     <header className="store-header">
       <a className="store-brand" href="#"><span className="store-brand-icon"><Utensils size={20}/></span><span><strong>{store.restaurant.name}</strong><small>قائمة الطعام الرقمية</small></span></a>
-      <div className="store-header-actions"><span className="store-open"><i/> مفتوح لاستقبال الطلبات</span><button className="store-cart-top" onClick={() => setCartOpen(true)}><ShoppingBag size={18}/><span>سلتي</span><b>{count}</b></button></div>
+      <div className="store-header-actions"><a href="/" className="store-admin-link" aria-label="الانتقال إلى لوحة إدارة المطعم">إدارة المطعم ↗</a><span className="store-open"><i/> مفتوح لاستقبال الطلبات</span><button className="store-cart-top" onClick={() => setCartOpen(true)}><ShoppingBag size={18}/><span>سلتي</span><b>{count}</b></button></div>
     </header>
     <section className="store-hero">
       <div className="store-hero-copy"><span className="store-kicker"><Sparkles size={14}/> نكهة تستحق التجربة</span><h1>كل لقمة،<br/><em>لحظة مميزة.</em></h1><p>اكتشف قائمتنا المختارة بعناية، وحضّر طلبك بكل سهولة.</p><a href="#menu" className="store-hero-link">اكتشف القائمة <ArrowLeft size={17}/></a><div className="store-hero-meta"><span><Clock3 size={15}/> تحضير طازج</span><span><Flame size={15}/> مذاق مميز</span></div></div>

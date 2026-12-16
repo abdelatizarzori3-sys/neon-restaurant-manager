@@ -12,6 +12,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      PORT: 8080
+      BASE_PATH: /
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

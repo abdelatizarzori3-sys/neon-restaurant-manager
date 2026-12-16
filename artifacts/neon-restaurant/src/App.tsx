@@ -481,7 +481,7 @@ function SettingsPage({ data, setData, t, rtl, notify, token }: Omit<PageProps, 
   const chooseCurrency = (currency: string) => { setData(current => ({ ...current, currency })); notify(t.saved); };
   useEffect(() => {
     let active = true;
-    fetch((import.meta.env.VITE_API_BASE_URL ?? '').replace(/\\/$/, '') + '/api/workspace/payment-settings', {
+    fetch((import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '') + '/api/workspace/payment-settings', {
       headers: { Authorization: 'Bearer ' + token },
     }).then(async response => {
       const result = await response.json();

@@ -1,12 +1,21 @@
 import { Router, type IRouter } from "express";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { promisify } from "node:util";
 import { and, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 import { db, membershipsTable, restaurantsTable, sessionsTable, usersTable } from "@workspace/db";
 
 const router: IRouter = Router();
-const scryptAsync = promisify(scrypt);
+function scryptAsync(password: string, salt: string, keylen: number): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    scrypt(password, salt, keylen, (error, derivedKey) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+      resolve(derivedKey);
+    });
+  });
+}
 const SESSION_DAYS = 30;
 
 const registerSchema = z.object({

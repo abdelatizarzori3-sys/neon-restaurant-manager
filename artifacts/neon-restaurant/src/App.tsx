@@ -404,7 +404,7 @@ function OrdersPage({ data, setData, t, money, notify }: PageProps) {
       return { menuItemId, name: item.name, quantity, price: item.price };
     });
     if (!items.length) { setError(t.noItems); return; }
-    const number = `#${1049 + data.orders.length}`;
+    const number = `#${Date.now().toString().slice(-8)}`;
     const order: Order = { id: id(), number, source, status: 'new', total: items.reduce((sum, item) => sum + item.price * item.quantity, 0), createdAt: new Date().toISOString(), items };
     setData(current => ({ ...current, orders: [order, ...current.orders] })); setOpen(false); setQuantities({}); setError(''); notify(t.orderCreated);
   };

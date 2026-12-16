@@ -180,7 +180,7 @@ function App() {
           {path === '/orders' && <OrdersPage data={data} setData={setData} t={t} money={formatMoney} notify={setToast} />}
           {path === '/inventory' && <InventoryPage data={data} setData={setData} t={t} money={formatMoney} notify={setToast} />}
           {path === '/expenses' && <ExpensesPage data={data} setData={setData} t={t} money={formatMoney} notify={setToast} />}
-          {path === '/settings' && <SettingsPage data={data} setData={setData} t={t} rtl={rtl} notify={setToast} />}
+          {path === '/settings' && <SettingsPage data={data} setData={setData} t={t} rtl={rtl} notify={setToast} token={cloud.token} />}
           {!['/', '/menu', '/orders', '/inventory', '/expenses', '/settings'].includes(path) && <div className="empty-state card"><strong>404</strong><p>{rtl ? 'الصفحة غير موجودة' : 'Page not found'}</p><button className="btn" onClick={() => setPath('/')} data-testid="button-return-home">{t.dashboard}</button></div>}
         </div>
       </main>
@@ -474,9 +474,24 @@ function ExpensesPage({ data, setData, t, money, notify }: PageProps) {
 }
 function rtlCopy(t: PageProps['t'], ar: string, en: string) { return t === words.ar ? ar : en; }
 
-function SettingsPage({ data, setData, t, rtl, notify }: Omit<PageProps, 'money'> & { rtl: boolean }) {
+function SettingsPage({ data, setData, t, rtl, notify, token }: Omit<PageProps, 'money'> & { rtl: boolean; token: string }) {
+  const [payment, setPayment] = useState<{ provider: string; status: string; canAcceptPayments: boolean; message: string } | null>(null);
+  const [paymentLoading, setPaymentLoading] = useState(true);
   const chooseLanguage = (language: StoreData['language']) => { setData(current => ({ ...current, language })); notify(language === 'ar' ? 'تم تغيير اللغة' : 'Language updated'); };
   const chooseCurrency = (currency: string) => { setData(current => ({ ...current, currency })); notify(t.saved); };
+  useEffect(() => {
+    let active = true;
+    fetch((import.meta.env.VITE_API_BASE_URL ?? '').replace(/\\/$/, '') + '/api/workspace/payment-settings', {
+      headers: { Authorization: 'Bearer ' + token },
+    }).then(async response => {
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'تعذر تحميل إعدادات الدفع.');
+      if (active) setPayment(result);
+    }).catch(error => {
+      if (active) setPayment({ provider: 'Moyasar', status: 'unavailable', canAcceptPayments: false, message: error instanceof Error ? error.message : 'تعذر تحميل حالة الدفع.' });
+    }).finally(() => { if (active) setPaymentLoading(false); });
+    return () => { active = false; };
+  }, [token]);
   return <>
     <PageHeader eyebrow={t.settings} title={t.settings} subtitle={rtl ? 'اجعل مساحة العمل مناسبة لفريقك.' : 'Make the workspace work for your team.'} />
     <div className="settings-grid">
@@ -485,7 +500,18 @@ function SettingsPage({ data, setData, t, rtl, notify }: Omit<PageProps, 'money'
         <div className="setting-row"><div><div className="setting-label">{t.currency}</div><div className="setting-description">{t.currencyDesc}</div></div><div className="currency-grid">{['SAR', 'AED', 'USD', 'EUR', 'EGP'].map(currency => <button key={currency} className={`currency-choice ${data.currency === currency ? 'selected' : ''}`} onClick={() => chooseCurrency(currency)} data-testid={`button-currency-${currency}`}>{currency}</button>)}</div></div>
         <div className="setting-row"><div><div className="setting-label">{rtl ? 'اتجاه العرض' : 'Layout direction'}</div><div className="setting-description">{rtl ? 'يتغير تلقائياً حسب لغة الواجهة' : 'Follows the selected language automatically'}</div></div><span className="pill pill-cyan">{rtl ? 'RTL' : 'LTR'}</span></div>
       </section>
-      <aside className="card settings-card"><div className="empty-icon" style={{ marginInlineStart: 0 }}><Package size={19} /></div><div className="section-title">{t.dataInfo}</div><p className="section-caption" style={{ lineHeight: 1.7, marginTop: 9 }}>{t.dataDesc}</p><div className="hint-box" style={{ marginTop: 18 }}>{rtl ? 'ابدأ مباشرة — لا يوجد تسجيل دخول أو إعداد خادم.' : 'Your account connects this workspace to the cloud database.'}</div><div className="section-caption">{rtl ? `أصناف القائمة: ${data.menu.length} · الطلبات: ${data.orders.length}` : `Menu items: ${data.menu.length} · Orders: ${data.orders.length}`}</div></aside>
+      <section className="card settings-card" data-testid="payment-settings">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <div><div className="section-title">{rtl ? 'الدفع الإلكتروني' : 'Online payments'}</div><div className="section-caption" style={{ marginTop: 5 }}>{rtl ? 'ربط الدفع المسبق لطلبات واجهة الزبائن' : 'Prepaid checkout for customer orders'}</div></div>
+          <span className={`pill ${payment?.canAcceptPayments ? 'pill-green' : 'pill-orange'}`}>{paymentLoading ? (rtl ? 'جارٍ الفحص' : 'Checking') : payment?.canAcceptPayments ? (rtl ? 'جاهز' : 'Ready') : (rtl ? 'غير مفعّل' : 'Not active')}</span>
+        </div>
+        <div className="setting-row"><div><div className="setting-label">Moyasar Marketplace</div><div className="setting-description">{rtl ? 'حسابات فرعية للمطاعم مع تسوية مباشرة حسب اعتماد مزود الدفع.' : 'Restaurant sub-accounts and settlements subject to provider approval.'}</div></div><span className="pill pill-muted">SAR</span></div>
+        <div className="hint-box" style={{ marginTop: 16 }} role="status">
+          {paymentLoading ? (rtl ? 'جارٍ التحقق من اتصال بوابة الدفع...' : 'Checking payment gateway configuration...') : payment?.message || (rtl ? 'لم يكتمل إعداد حساب المنصة والتجار بعد.' : 'Platform and merchant onboarding is not complete yet.')}
+        </div>
+        <p className="section-caption" style={{ lineHeight: 1.7, marginTop: 12 }}>{rtl ? 'لن تُقبل طلبات إلكترونية غير مدفوعة. لن تُحفظ بيانات البطاقة أو رمز CVV داخل Neon. يلزم اعتماد Moyasar وإكمال تفعيل حساب كل مطعم قبل استقبال مدفوعات حقيقية.' : 'Unpaid online orders are blocked. Card details and CVV are never stored in Neon. Moyasar approval and merchant activation are required before live payments.'}</p>
+      </section>
+      <aside className="card settings-card"><div className="empty-icon" style={{ marginInlineStart: 0 }}><Package size={19} /></div><div className="section-title">{t.dataInfo}</div><p className="section-caption" style={{ lineHeight: 1.7, marginTop: 9 }}>{t.dataDesc}</p><div className="hint-box" style={{ marginTop: 18 }}>{rtl ? 'بيانات المطعم متصلة بقاعدة البيانات السحابية.' : 'Your account connects this workspace to the cloud database.'}</div><div className="section-caption">{rtl ? `أصناف القائمة: ${data.menu.length} · الطلبات: ${data.orders.length}` : `Menu items: ${data.menu.length} · Orders: ${data.orders.length}`}</div></aside>
     </div>
   </>;
 }

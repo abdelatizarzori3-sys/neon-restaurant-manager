@@ -281,3 +281,63 @@ select option { background:#191e25; }
 }
 @media(max-width:360px){.store-menu-grid{grid-template-columns:1fr}.store-food-image{height:210px}}
 @media(prefers-reduced-motion:reduce){.store-food-card,.store-food-image img,.store-floating-cart,.store-hero-link{transition:none!important}}
+
+
+/* Fresh customer storefront refresh: bolder food-first visual hierarchy */
+.store-shell{
+  --store-ink:#25231f;--store-olive:#273b32;--store-sage:#f1e8d7;--store-lime:#f4bd68;--store-muted:#82796c;
+  background:#faf7f0;
+  background-image:radial-gradient(ellipse at 5% 12%,rgba(245,190,112,.22),transparent 29%),radial-gradient(ellipse at 95% 45%,rgba(196,213,183,.28),transparent 31%);
+}
+.store-header{background:rgba(250,247,240,.88);backdrop-filter:blur(16px);border-color:#e9dfcf}
+.store-brand-icon{background:linear-gradient(145deg,#b56b3e,#633d2c);color:#fff}
+.store-open{color:#536d4b}
+.store-open i{background:#6e9b57;box-shadow:0 0 0 4px #6e9b571c}
+.store-cart-top{background:#fffaf1;border-color:#e8dece;color:#352f28}
+.store-hero{padding-top:58px;padding-bottom:62px}
+.store-hero h1{font-size:clamp(54px,7vw,92px);letter-spacing:-3.6px}
+.store-hero h1 em{color:#c47a45}
+.store-kicker{background:#f7ead8;border-color:#efddc4;color:#9b6036}
+.store-hero-link{background:linear-gradient(120deg,#b66d3d,#74432d);box-shadow:0 12px 26px #92512d30}
+.store-hero-meta span{background:#fffaf3;border-color:#eee2d2}
+.store-hero-art>img{box-shadow:0 32px 78px #553c2930}
+.store-hero-glow{background:#f2d5ae}
+.store-hero-stamp{background:#f4bd68;color:#49301f}
+.store-featured{max-width:1240px;margin:0 auto;padding:0 28px 62px}
+.store-featured-heading{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:20px}
+.store-featured-heading h2{font-size:clamp(25px,3vw,34px);letter-spacing:-1px;margin:12px 0 5px;color:#292820}
+.store-featured-heading p{font-size:12px;color:#81796e;margin:0}
+.store-featured-heading>a{display:flex;align-items:center;gap:8px;color:#a35f35;text-decoration:none;font-size:12px;font-weight:800;padding:11px 15px;border:1px solid #ead9c5;border-radius:13px;background:#fffaf2}
+.store-featured-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
+.store-featured-card{height:225px;position:relative;overflow:hidden;border:0;border-radius:22px;padding:0;text-align:right;background:#33291f;box-shadow:0 12px 30px #4d39221c;isolation:isolate}
+.store-featured-card>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .55s cubic-bezier(.2,.7,.2,1);z-index:-2}
+.store-featured-card:hover>img{transform:scale(1.08)}
+.store-featured-overlay{position:absolute;inset:0;background:linear-gradient(0deg,#171b16e8 0%,#171b1640 48%,transparent 100%);z-index:-1}
+.store-featured-copy{position:absolute;right:19px;bottom:18px;display:grid;gap:6px;color:#fff}
+.store-featured-copy small{font-size:10px;color:#f5c78e}
+.store-featured-copy strong{font-size:19px}
+.store-featured-copy b{font-size:12px;color:#ffe0b4}
+.store-featured-card>i{position:absolute;left:16px;bottom:17px;width:39px;height:39px;display:grid;place-items:center;border-radius:50%;background:#f4bd68;color:#38291e;font-style:normal;transition:transform .2s}
+.store-featured-card:hover>i{transform:rotate(90deg) scale(1.08)}
+.store-menu-section{padding-top:40px}
+.store-section-head h2{color:#292820}
+.store-categories button.active{background:#a65f36;border-color:#a65f36;box-shadow:0 7px 17px #a65f362b}
+.store-food-card{background:#fffdf8;border-color:#eee5d8;box-shadow:0 8px 24px #45341b0b}
+.store-food-card:hover{box-shadow:0 22px 45px #45341b1b;border-color:#e5c9a9}
+.store-food-image>button{background:#f4bd68;color:#49301f}
+.store-food-info strong{color:#a65f36}
+.store-food-info>div button{background:#f8eddf;color:#98582f}
+.store-food-info>div button:hover{background:#f3dfc5}
+.store-floating-cart{background:linear-gradient(110deg,#b36a3b,#70432f);box-shadow:0 14px 36px #8b4e2e50}
+.store-floating-cart strong{color:#ffe0b4}
+.store-drawer{background:#fffaf3}
+.store-checkout-disabled{background:#a65f36}
+@media(max-width:700px){
+ .store-featured{padding:0 17px 42px}
+ .store-featured-row{grid-template-columns:repeat(3, minmax(220px, 1fr));overflow-x:auto;padding:2px 1px 12px;scroll-snap-type:x mandatory}
+ .store-featured-card{height:190px;scroll-snap-align:start;border-radius:18px}
+ .store-featured-copy{right:13px;bottom:13px}.store-featured-copy strong{font-size:15px}
+ .store-featured-card>i{left:11px;bottom:11px;width:34px;height:34px}
+ .store-featured-heading{align-items:center}.store-featured-heading>a{white-space:nowrap;padding:9px 11px}
+}
+@media(max-width:380px){.store-featured-heading h2{font-size:23px}.store-featured-heading p{font-size:10px}}

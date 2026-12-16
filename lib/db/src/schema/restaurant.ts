@@ -1,5 +1,5 @@
 import {
-  boolean, index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid,
+  boolean, date, index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 
 const timestamps = {
@@ -99,7 +99,7 @@ export const expensesTable = pgTable("expenses", {
   title: text("title").notNull(),
   category: text("category").notNull(),
   amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
-  expenseDate: text("expense_date").notNull(),
+  expenseDate: date("expense_date", { mode: "string" }).notNull(),
   createdBy: uuid("created_by").references(() => usersTable.id, { onDelete: "set null" }),
   ...timestamps,
 }, (table) => [index("expenses_restaurant_date_idx").on(table.restaurantId, table.expenseDate)]);

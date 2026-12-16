@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ArrowLeft, ChefHat, Clock3, Flame, Minus, Plus, Search, ShoppingBag, Sparkles, Utensils, X } from 'lucide-react';
 
 type MenuItem = { id: string; name: string; category: string; description: string; price: number };
@@ -32,6 +32,15 @@ export default function Storefront() {
   const [query, setQuery] = useState('');
   const [cart, setCart] = useState<Record<string, CartLine>>({});
   const [cartOpen, setCartOpen] = useState(false);
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [fulfillmentType, setFulfillmentType] = useState<'delivery' | 'pickup'>('delivery');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [customerNotes, setCustomerNotes] = useState('');
+  const [checkoutError, setCheckoutError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [orderSuccess, setOrderSuccess] = useState<{ number: string; total: number } | null>(null);
+
 
   useEffect(() => {
     let active = true;
@@ -63,6 +72,33 @@ export default function Storefront() {
     if (quantity <= 0) delete next[id]; else next[id] = { ...next[id], quantity };
     return next;
   });
+  const submitOrder = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!store || !lines.length || submitting) return;
+    setSubmitting(true);
+    setCheckoutError('');
+    try {
+      const response = await fetch(API_BASE + '/api/store/' + encodeURIComponent(slug) + '/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerName, customerPhone, fulfillmentType,
+          deliveryAddress: fulfillmentType === 'delivery' ? deliveryAddress : '',
+          customerNotes,
+          items: lines.map(line => ({ menuItemId: line.item.id, quantity: line.quantity })),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'تعذر إرسال الطلب. حاول مرة أخرى.');
+      setOrderSuccess({ number: result.order.number, total: result.order.total });
+      setCart({});
+    } catch (error) {
+      setCheckoutError(error instanceof Error ? error.message : 'تعذر الاتصال بالمطعم.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
 
   if (loading) return <main className="store-shell"><div className="store-loading"><span className="store-spinner" />جارٍ تجهيز قائمة الطعام...</div></main>;
   if (error || !store) return <main className="store-shell"><div className="store-error"><ChefHat size={34}/><h1>لم نعثر على صفحة المطعم</h1><p>{error || 'الرابط غير صحيح أو أن المطعم لم ينشر قائمته بعد.'}</p><a href="/">العودة</a></div></main>;
@@ -83,6 +119,19 @@ export default function Storefront() {
     </section>
     <footer className="store-footer"><span>صُنع بحب لعشاق الطعام</span><span>{store.restaurant.name} · {store.restaurant.currency}</span></footer>
     {count > 0 && <button className="store-floating-cart" onClick={() => setCartOpen(true)}><ShoppingBag size={18}/><span>عرض السلة</span><b>{count}</b><strong>{money(total)}</strong></button>}
-    {cartOpen && <div className="store-drawer-backdrop" onClick={() => setCartOpen(false)}><aside className="store-drawer" onClick={e => e.stopPropagation()}><div className="store-drawer-head"><div><span className="store-kicker">طلبك</span><h2>سلة المشتريات</h2></div><button onClick={() => setCartOpen(false)} aria-label="إغلاق"><X/></button></div>{lines.length ? <><div className="store-cart-lines">{lines.map(line => <div className="store-cart-line" key={line.item.id}><div><strong>{line.item.name}</strong><small>{money(line.item.price)} للقطعة</small></div><div className="store-qty"><button onClick={() => change(line.item.id,-1)}><Minus size={14}/></button><b>{line.quantity}</b><button onClick={() => change(line.item.id,1)}><Plus size={14}/></button></div></div>)}</div><div className="store-cart-total"><span>الإجمالي</span><strong>{money(total)}</strong></div><div className="store-checkout-note">السلة جاهزة. سيتم تفعيل إرسال الطلب والدفع بعد ربط بيانات التواصل والتوصيل الخاصة بالمطعم.</div><button className="store-checkout-disabled" disabled>إتمام الطلب قريباً</button></> : <div className="store-empty"><ShoppingBag size={28}/><strong>سلتك فارغة</strong><span>أضف بعض الأطباق اللذيذة لتبدأ.</span></div>}</aside></div>}
+    {cartOpen && <div className="store-drawer-backdrop" onClick={() => setCartOpen(false)}><aside className="store-drawer" onClick={e => e.stopPropagation()}><div className="store-drawer-head"><div><span className="store-kicker">طلبك</span><h2>{orderSuccess ? 'تم استلام طلبك' : 'سلة المشتريات'}</h2></div><button onClick={() => setCartOpen(false)} aria-label="إغلاق"><X/></button></div>
+      {orderSuccess ? <div className="store-order-success" style={{padding:'30px 8px',textAlign:'center'}}><span style={{display:'inline-grid',placeItems:'center',width:58,height:58,borderRadius:50,background:'#e5f5eb',color:'#16834b',fontSize:28}}>✓</span><h3>وصل طلبك إلى المطعم</h3><p>رقم الطلب: <strong>{orderSuccess.number}</strong></p><p>الإجمالي: <strong>{money(orderSuccess.total)}</strong></p><p>يمكنك التواصل مع المطعم هاتفياً لمتابعة حالة الطلب.</p><button className="store-checkout-disabled" style={{background:'#183d32',color:'#fff'}} onClick={() => {setOrderSuccess(null);setCartOpen(false);}}>متابعة تصفح القائمة</button></div>
+      : lines.length ? <><div className="store-cart-lines">{lines.map(line => <div className="store-cart-line" key={line.item.id}><div><strong>{line.item.name}</strong><small>{money(line.item.price)} للقطعة</small></div><div className="store-qty"><button onClick={() => change(line.item.id,-1)}><Minus size={14}/></button><b>{line.quantity}</b><button onClick={() => change(line.item.id,1)}><Plus size={14}/></button></div></div>)}</div><div className="store-cart-total"><span>الإجمالي التقديري</span><strong>{money(total)}</strong></div>
+      <form onSubmit={submitOrder} style={{display:'grid',gap:12,paddingTop:18}}>
+        <label style={{display:'grid',gap:6,fontSize:13,fontWeight:600}}>اسم الزبون<input required minLength={2} maxLength={100} value={customerName} onChange={e=>setCustomerName(e.target.value)} placeholder="الاسم الكامل" style={{padding:12,border:'1px solid #ddd',borderRadius:10,font:'inherit'}}/></label>
+        <label style={{display:'grid',gap:6,fontSize:13,fontWeight:600}}>رقم الهاتف<input required type="tel" minLength={8} maxLength={20} value={customerPhone} onChange={e=>setCustomerPhone(e.target.value)} placeholder="+966 5X XXX XXXX" style={{padding:12,border:'1px solid #ddd',borderRadius:10,font:'inherit',direction:'ltr',textAlign:'right'}}/></label>
+        <label style={{display:'grid',gap:6,fontSize:13,fontWeight:600}}>طريقة الاستلام<select value={fulfillmentType} onChange={e=>setFulfillmentType(e.target.value as 'delivery'|'pickup')} style={{padding:12,border:'1px solid #ddd',borderRadius:10,font:'inherit'}}><option value="delivery">توصيل إلى العنوان</option><option value="pickup">استلام من المطعم</option></select></label>
+        {fulfillmentType === 'delivery' && <label style={{display:'grid',gap:6,fontSize:13,fontWeight:600}}>عنوان التوصيل<input required minLength={5} maxLength={500} value={deliveryAddress} onChange={e=>setDeliveryAddress(e.target.value)} placeholder="المدينة، الحي، الشارع، رقم المبنى" style={{padding:12,border:'1px solid #ddd',borderRadius:10,font:'inherit'}}/></label>}
+        <label style={{display:'grid',gap:6,fontSize:13,fontWeight:600}}>ملاحظات إضافية (اختياري)<textarea maxLength={500} value={customerNotes} onChange={e=>setCustomerNotes(e.target.value)} placeholder="أي تعليمات للمطعم..." rows={2} style={{padding:12,border:'1px solid #ddd',borderRadius:10,font:'inherit',resize:'vertical'}}/></label>
+        {checkoutError && <p role="alert" style={{color:'#b42318',fontSize:13}}>{checkoutError}</p>}
+        <button className="store-checkout-disabled" type="submit" disabled={submitting} style={{background:'#183d32',color:'#fff',opacity:submitting?.65:1}}>{submitting ? 'جارٍ إرسال الطلب...' : 'تأكيد وإرسال الطلب'}</button>
+        <small style={{color:'#777',lineHeight:1.7}}>سيتم إرسال الطلب إلى المطعم. الدفع الإلكتروني غير مفعّل حالياً؛ يتم تنسيق الدفع مع المطعم.</small>
+      </form></>
+      : <div className="store-empty"><ShoppingBag size={28}/><strong>سلتك فارغة</strong><span>أضف بعض الأطباق اللذيذة لتبدأ.</span></div>}</aside></div>}
   </main>;
 }

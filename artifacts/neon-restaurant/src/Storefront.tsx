@@ -44,6 +44,7 @@ export default function Storefront() {
   const [query, setQuery] = useState('');
   const [cart, setCart] = useState<Record<string, CartLine>>({});
   const [cartOpen, setCartOpen] = useState(false);
+  const [selectedDish, setSelectedDish] = useState<MenuItem | null>(null);
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [fulfillmentType, setFulfillmentType] = useState<'delivery' | 'pickup'>('delivery');
@@ -130,7 +131,7 @@ export default function Storefront() {
         <a href="#menu">كل القائمة <ArrowLeft size={16}/></a>
       </div>
       <div className="store-featured-row">
-        {store.menu.slice(0, 3).map((item, index) => <button className="store-featured-card" key={item.id} onClick={() => add(item)} aria-label={`أضف ${item.name} إلى السلة`}>
+        {store.menu.slice(0, 3).map((item, index) => <button className="store-featured-card" key={item.id} onClick={() => setSelectedDish(item)} aria-label={`عرض تفاصيل ${item.name}`}>
           <img src={foodImage(item, index)} alt="" loading="lazy"/>
           <span className="store-featured-overlay"/>
           <span className="store-featured-copy"><small>{item.category}</small><strong>{item.name}</strong><b>{money(item.price)}</b></span>
@@ -141,8 +142,10 @@ export default function Storefront() {
     <section className="store-menu-section" id="menu">
       <div className="store-section-head"><div><span className="store-kicker">اختياراتنا</span><h2>قائمة الطعام</h2><p>أطباق تحضّر بشغف، ومذاق يبقى في الذاكرة.</p></div><div className="store-search"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="ابحث عن طبقك المفضل..."/></div></div>
       <div className="store-categories">{categories.map(item => <button key={item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)}>{item}</button>)}</div>
-      {visible.length ? <div className="store-menu-grid">{visible.map((item, index) => <article className="store-food-card" key={item.id}><div className="store-food-image"><img src={foodImage(item,index)} alt={item.name} loading="lazy"/><span className="store-food-tag">{item.category}</span><button aria-label={'أضف '+item.name} onClick={() => add(item)}><Plus size={18}/></button></div><div className="store-food-info"><h3>{item.name}</h3><p>{item.description || 'محضّر بمكونات مختارة وطازجة.'}</p><div><strong>{money(item.price)}</strong><button onClick={() => add(item)}>أضف للسلة <Plus size={14}/></button></div></div></article>)}</div> : <div className="store-empty"><Utensils size={28}/><strong>لا توجد أصناف هنا حالياً</strong><span>جرّب فئة أخرى أو غيّر عبارة البحث.</span></div>}
+      {visible.length ? <div className="store-menu-grid">{visible.map((item, index) => <article className="store-food-card" key={item.id} role="button" tabIndex={0} onClick={() => setSelectedDish(item)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedDish(item); } }} aria-label={`عرض تفاصيل ${item.name}`}><div className="store-food-image"><img src={foodImage(item,index)} alt={item.name} loading="lazy"/><span className="store-food-tag">{item.category}</span><button aria-label={'أضف '+item.name} onClick={event => { event.stopPropagation(); add(item); }}><Plus size={18}/></button></div><div className="store-food-info"><h3>{item.name}</h3><p>{item.description || 'محضّر بمكونات مختارة وطازجة.'}</p><div><strong>{money(item.price)}</strong><button onClick={event => { event.stopPropagation(); add(item); }}>أضف للسلة <Plus size={14}/></button></div></div></article>)}</div> : <div className="store-empty"><Utensils size={28}/><strong>لا توجد أصناف هنا حالياً</strong><span>جرّب فئة أخرى أو غيّر عبارة البحث.</span></div>}
     </section>
+
+    {selectedDish && <div className="store-dish-backdrop" onClick={() => setSelectedDish(null)}><section className="store-dish-dialog" role="dialog" aria-modal="true" aria-label={`تفاصيل ${selectedDish.name}`} onClick={event => event.stopPropagation()}><button className="store-dish-close" onClick={() => setSelectedDish(null)} aria-label="إغلاق"><X size={20}/></button><img className="store-dish-photo" src={foodImage(selectedDish, store.menu.findIndex(item => item.id === selectedDish.id))} alt={selectedDish.name}/><div className="store-dish-details"><span className="store-dish-kicker">{selectedDish.category}</span><h2>{selectedDish.name}</h2><p className="store-dish-restaurant"><ChefHat size={16}/> {store.restaurant.name}</p><p className="store-dish-description">{selectedDish.description?.trim() || "لم يضف المطعم وصفاً تفصيلياً لهذا الطبق بعد."}</p><div className="store-dish-bottom"><strong>{money(selectedDish.price)}</strong><button onClick={() => { add(selectedDish); setSelectedDish(null); setCartOpen(true); }}>أضف إلى السلة <Plus size={17}/></button></div></div></section></div>}
     <footer className="store-footer"><span>صُنع بحب لعشاق الطعام</span><span>{store.restaurant.name} · {store.restaurant.currency}</span></footer>
     {count > 0 && <button className="store-floating-cart" onClick={() => setCartOpen(true)}><ShoppingBag size={18}/><span>عرض السلة</span><b>{count}</b><strong>{money(total)}</strong></button>}
     {cartOpen && <div className="store-drawer-backdrop" onClick={() => setCartOpen(false)}><aside className="store-drawer" onClick={e => e.stopPropagation()}><div className="store-drawer-head"><div><span className="store-kicker">طلبك</span><h2>{orderSuccess ? 'تم استلام طلبك' : 'سلة المشتريات'}</h2></div><button onClick={() => setCartOpen(false)} aria-label="إغلاق"><X/></button></div>

@@ -104,6 +104,9 @@ router.get("/workspace", async (req, res): Promise<void> => {
     orders: orderRows.map(row => ({
       id: row.id, number: row.orderNumber, source: row.source, status: row.status,
       total: Number(row.total), createdAt: row.createdAt.toISOString(),
+      customerName: row.customerName, customerPhone: row.customerPhone,
+      deliveryAddress: row.deliveryAddress, fulfillmentType: row.fulfillmentType,
+      customerNotes: row.customerNotes,
       items: (itemsByOrder.get(row.id) ?? []).map(item => ({ menuItemId: item.menuItemId, name: item.nameSnapshot, quantity: item.quantity, price: Number(item.unitPrice) })),
     })),
     stock: stockRows.map(row => ({ id: row.id, name: row.name, quantity: Number(row.quantity), unit: row.unit, minQuantity: Number(row.minimumQuantity), cost: Number(row.unitCost) })),

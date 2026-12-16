@@ -499,6 +499,9 @@ function timeAgo(date: string, rtl: boolean) {
 }
 
 export default function Root() {
-  const isStorefront = window.location.pathname.startsWith('/store/');
+  const pathname = window.location.pathname.replace(/\/$/, '') || '/';
+  const isStorefront = pathname.startsWith('/store/');
+  const isAdmin = pathname === '/admin';
+  if (isAdmin && window.location.pathname !== '/') window.history.replaceState(null, '', '/');
   return <QueryClientProvider client={queryClient}><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>{isStorefront ? <Storefront /> : <App />}</WouterRouter></QueryClientProvider>;
 }

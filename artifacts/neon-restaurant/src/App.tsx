@@ -171,7 +171,7 @@ function App() {
         <header className="topbar">
           <div className="top-context"><span className="live-dot" />{t.today}<span style={{ color: '#56636d' }}> / </span><span style={{ color: '#dce2e2' }}>{title}</span></div>
           <div className="top-actions"><span className="top-context"><Clock3 size={14} />{new Intl.DateTimeFormat(rtl ? 'ar-SA' : 'en-US', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())}</span>
-            <button className="lang-button" onClick={() => update('language', rtl ? 'en' : 'ar')} data-testid="button-toggle-language" aria-label={rtl ? 'Switch to English' : 'التبديل إلى العربية'}><Languages size={13} style={{ verticalAlign: 'middle', marginInlineEnd: 5 }} />{rtl ? 'EN' : 'عربي'}</button><button className="lang-button" onClick={logout}>{rtl ? 'خروج' : 'Logout'}</button>
+            <a className="lang-button" href={`/store/${encodeURIComponent(cloud.account.slug)}`} target="_blank" rel="noreferrer">{rtl ? 'واجهة الزبون' : 'Customer menu'} ↗</a><button className="lang-button" onClick={() => update('language', rtl ? 'en' : 'ar')} data-testid="button-toggle-language" aria-label={rtl ? 'Switch to English' : 'التبديل إلى العربية'}><Languages size={13} style={{ verticalAlign: 'middle', marginInlineEnd: 5 }} />{rtl ? 'EN' : 'عربي'}</button><button className="lang-button" onClick={logout}>{rtl ? 'خروج' : 'Logout'}</button>
           </div>
         </header>
         <div className="content">

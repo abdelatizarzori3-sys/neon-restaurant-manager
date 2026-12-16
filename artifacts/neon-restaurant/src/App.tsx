@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { AuthScreen, useCloudWorkspace } from './lib/cloud-workspace';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useParseMenuImage } from '@workspace/api-client-react';
 import { Link, Router as WouterRouter, useLocation } from 'wouter';
@@ -15,7 +16,7 @@ type OrderItem = { menuItemId: string; name: string; quantity: number; price: nu
 type Order = { id: string; number: string; source: string; status: 'new' | 'preparing' | 'ready' | 'completed'; total: number; createdAt: string; items: OrderItem[] };
 type StockItem = { id: string; name: string; quantity: number; unit: string; minQuantity: number; cost: number };
 type Expense = { id: string; title: string; category: string; amount: number; date: string };
-type StoreData = { menu: MenuItem[]; orders: Order[]; stock: StockItem[]; expenses: Expense[]; language: 'ar' | 'en'; currency: string };
+export type StoreData = { menu: MenuItem[]; orders: Order[]; stock: StockItem[]; expenses: Expense[]; language: 'ar' | 'en'; currency: string };
 type ParsedDraft = { name: string; category: string; price: number; description: string };
 
 const STORE_KEY = 'neon-restaurant-manager-v1';
@@ -122,13 +123,14 @@ function readStore(): StoreData {
 const id = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
 function App() {
-  const [data, setData] = useState<StoreData>(readStore);
+  const cloud = useCloudWorkspace(readStore, emptyData);
+  const { data, updateData: setData, toast, setToast, logout } = cloud;
   const [path, setPath] = useLocation();
-  const [toast, setToast] = useState('');
   const lang = data.language;
   const t = words[lang];
   const rtl = lang === 'ar';
-  useEffect(() => { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }, [data]);
+  if (cloud.loading) return <main className="app-shell" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><LoaderCircle /> جارٍ تحميل مساحة المطعم...</main>;
+  if (!cloud.token || !cloud.account) return <AuthScreen onAuthenticated={cloud.authenticate} />;
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = rtl ? 'rtl' : 'ltr';
@@ -159,15 +161,15 @@ function App() {
           })}
         </nav>
         <div className="sidebar-bottom">
-          <div className="restaurant-chip"><div className="restaurant-avatar">N</div><div><div className="restaurant-name">{t.restaurant}</div><div className="restaurant-meta">{t.independent}</div></div><ChevronDown size={14} color="#77838c" /></div>
-          <div className="nav-label">{rtl ? 'إصدار أول · محلي' : 'V1 · LOCAL ONLY'}</div>
+          <div className="restaurant-chip"><div className="restaurant-avatar">N</div><div><div className="restaurant-name">{t.restaurant}</div><div className="restaurant-meta">{cloud.account.name} · {cloud.account.role}</div></div><ChevronDown size={14} color="#77838c" /></div>
+          <div className="nav-label">{rtl ? 'متصل بقاعدة البيانات' : 'DATABASE CONNECTED'}</div>
         </div>
       </aside>
       <main className="main-area">
         <header className="topbar">
           <div className="top-context"><span className="live-dot" />{t.today}<span style={{ color: '#56636d' }}> / </span><span style={{ color: '#dce2e2' }}>{title}</span></div>
           <div className="top-actions"><span className="top-context"><Clock3 size={14} />{new Intl.DateTimeFormat(rtl ? 'ar-SA' : 'en-US', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())}</span>
-            <button className="lang-button" onClick={() => update('language', rtl ? 'en' : 'ar')} data-testid="button-toggle-language" aria-label={rtl ? 'Switch to English' : 'التبديل إلى العربية'}><Languages size={13} style={{ verticalAlign: 'middle', marginInlineEnd: 5 }} />{rtl ? 'EN' : 'عربي'}</button>
+            <button className="lang-button" onClick={() => update('language', rtl ? 'en' : 'ar')} data-testid="button-toggle-language" aria-label={rtl ? 'Switch to English' : 'التبديل إلى العربية'}><Languages size={13} style={{ verticalAlign: 'middle', marginInlineEnd: 5 }} />{rtl ? 'EN' : 'عربي'}</button><button className="lang-button" onClick={logout}>{rtl ? 'خروج' : 'Logout'}</button>
           </div>
         </header>
         <div className="content">

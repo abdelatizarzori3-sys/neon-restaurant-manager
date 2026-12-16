@@ -36,6 +36,7 @@ const syncSchema = z.object({
   orders: z.array(orderSchema).max(5000).default([]),
   stock: z.array(stockSchema).max(2000).default([]),
   expenses: z.array(expenseSchema).max(10000).default([]),
+  currency: z.enum(["SAR", "AED", "USD", "EUR", "EGP"]).optional(),
   deleted: z.object({
     menu: z.array(idSchema).max(2000).default([]),
     orders: z.array(idSchema).max(5000).default([]),
@@ -117,9 +118,10 @@ router.put("/workspace/sync", async (req, res): Promise<void> => {
     res.status(400).json({ error: "Invalid workspace update.", details: parsed.error.flatten() });
     return;
   }
-  const { menu, orders, stock, expenses, deleted } = parsed.data;
+  const { menu, orders, stock, expenses, deleted, currency } = parsed.data;
   const restaurantId = context.restaurantId;
   await db.transaction(async tx => {
+    if (currency) await tx.update(restaurantsTable).set({ currency, updatedAt: new Date() }).where(eq(restaurantsTable.id, restaurantId));
     const menuIdsUsedByOrders = [...new Set(orders.flatMap(order => order.items.map(item => item.menuItemId).filter((id): id is string => Boolean(id))))];
     const incomingMenuIds = new Set(menu.map(item => item.id));
     const existingMenuIds = menuIdsUsedByOrders.filter(id => !incomingMenuIds.has(id));

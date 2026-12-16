@@ -122,7 +122,7 @@ export function useCloudWorkspace(readStore: () => StoreData, emptyData: StoreDa
           const expenses = (legacy.expenses ?? []).map(item => ({ ...item, id: crypto.randomUUID() }));
           const imported = await apiFetch("/workspace/sync", token, {
             method: "PUT",
-            body: JSON.stringify({ menu, orders, stock, expenses, deleted: {} }),
+            body: JSON.stringify({ menu, orders, stock, expenses, currency: legacy.currency, deleted: {} }),
           });
           if (!imported.ok) throw new Error("تعذر نقل بيانات هذا الجهاز إلى قاعدة البيانات.");
           workspace = { ...workspace, language: legacy.language ?? "ar", currency: legacy.currency ?? workspace.currency, menu, orders, stock, expenses };
@@ -162,6 +162,7 @@ export function useCloudWorkspace(readStore: () => StoreData, emptyData: StoreDa
       const patch = {
         menu: changed(now.menu, before.menu), orders: changed(now.orders, before.orders),
         stock: changed(now.stock, before.stock), expenses: changed(now.expenses, before.expenses),
+        currency: now.currency !== before.currency ? now.currency : undefined,
         deleted: {
           menu: removed(now.menu, before.menu), orders: removed(now.orders, before.orders),
           stock: removed(now.stock, before.stock), expenses: removed(now.expenses, before.expenses),

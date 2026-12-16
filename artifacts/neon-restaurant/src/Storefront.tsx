@@ -23,6 +23,18 @@ const categoryImage = (category: string, index: number) => {
   return ['https://images.unsplash.com/photo-1547592180-85f173990554?w=900&q=85','https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=900&q=85','https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?w=900&q=85'][index % 3];
 };
 
+
+const foodImage = (item: MenuItem, index: number) => {
+  const name = item.name.toLowerCase();
+  if (name.includes('برجر') || name.includes('burger')) return 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=1000&q=88';
+  if (name.includes('شاورما') || name.includes('shawarma')) return 'https://images.unsplash.com/photo-1529006557810-274b9b2fc783?w=1000&q=88';
+  if (name.includes('بيتزا') || name.includes('pizza')) return 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=1000&q=88';
+  if (name.includes('بروستد') || name.includes('دجاج') || name.includes('chicken')) return 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?w=1000&q=88';
+  if (name.includes('كبسة') || name.includes('kabsa')) return 'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=1000&q=88';
+  if (name.includes('بطاطس') || name.includes('fries')) return 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=1000&q=88';
+  return categoryImage(item.category, index);
+};
+
 export default function Storefront() {
   const slug = decodeURIComponent(window.location.pathname.split('/')[2] ?? '');
   const [store, setStore] = useState<StoreData | null>(null);
@@ -115,7 +127,7 @@ export default function Storefront() {
     <section className="store-menu-section" id="menu">
       <div className="store-section-head"><div><span className="store-kicker">اختياراتنا</span><h2>قائمة الطعام</h2><p>أطباق تحضّر بشغف، ومذاق يبقى في الذاكرة.</p></div><div className="store-search"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="ابحث عن طبقك المفضل..."/></div></div>
       <div className="store-categories">{categories.map(item => <button key={item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)}>{item}</button>)}</div>
-      {visible.length ? <div className="store-menu-grid">{visible.map((item, index) => <article className="store-food-card" key={item.id}><div className="store-food-image"><img src={categoryImage(item.category,index)} alt={item.name} loading="lazy"/><span className="store-food-tag">{item.category}</span><button aria-label={'أضف '+item.name} onClick={() => add(item)}><Plus size={18}/></button></div><div className="store-food-info"><h3>{item.name}</h3><p>{item.description || 'محضّر بمكونات مختارة وطازجة.'}</p><div><strong>{money(item.price)}</strong><button onClick={() => add(item)}>أضف للسلة <Plus size={14}/></button></div></div></article>)}</div> : <div className="store-empty"><Utensils size={28}/><strong>لا توجد أصناف هنا حالياً</strong><span>جرّب فئة أخرى أو غيّر عبارة البحث.</span></div>}
+      {visible.length ? <div className="store-menu-grid">{visible.map((item, index) => <article className="store-food-card" key={item.id}><div className="store-food-image"><img src={foodImage(item,index)} alt={item.name} loading="lazy"/><span className="store-food-tag">{item.category}</span><button aria-label={'أضف '+item.name} onClick={() => add(item)}><Plus size={18}/></button></div><div className="store-food-info"><h3>{item.name}</h3><p>{item.description || 'محضّر بمكونات مختارة وطازجة.'}</p><div><strong>{money(item.price)}</strong><button onClick={() => add(item)}>أضف للسلة <Plus size={14}/></button></div></div></article>)}</div> : <div className="store-empty"><Utensils size={28}/><strong>لا توجد أصناف هنا حالياً</strong><span>جرّب فئة أخرى أو غيّر عبارة البحث.</span></div>}
     </section>
     <footer className="store-footer"><span>صُنع بحب لعشاق الطعام</span><span>{store.restaurant.name} · {store.restaurant.currency}</span></footer>
     {count > 0 && <button className="store-floating-cart" onClick={() => setCartOpen(true)}><ShoppingBag size={18}/><span>عرض السلة</span><b>{count}</b><strong>{money(total)}</strong></button>}

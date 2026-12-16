@@ -4,6 +4,7 @@ import healthRouter from "./health";
 import menuRouter from "./menu";
 import workspaceRouter from "./workspace";
 import storefrontRouter from "./storefront";
+import paymentsRouter from "./payments";
 
 const router: IRouter = Router();
 
@@ -11,6 +12,7 @@ router.use(healthRouter);
 router.use(authRouter);
 router.use(workspaceRouter);
 router.use(storefrontRouter);
+router.use(paymentsRouter);
 router.use(menuRouter);
 
 export default router;

@@ -38,3 +38,31 @@ Set `CORS_ORIGINS` to a comma-separated allowlist of exact frontend origins in p
 The existing React dashboard still reads and writes browser localStorage. It has not yet been migrated to these authenticated APIs. Menu, order, inventory, and expense CRUD API routes, tenant-scoped authorization middleware, subscription/billing enforcement, email verification/password reset, durable distributed rate limiting, audit-event writes, automated tests, and deployment verification remain required before production SaaS use.
 
 The in-memory image import throttle is per client IP within one API process. It is only a temporary abuse guard, not a distributed quota or a billing limit.
+
+
+## Dashboard cloud connection
+
+The restaurant dashboard now uses the account session and the tenant-scoped workspace API:
+
+- `GET /api/workspace` loads the signed-in restaurant's menu, orders, order lines, inventory, and expenses.
+- `PUT /api/workspace/sync` upserts changed records and accepts explicit deletion IDs. Every read and write is scoped to the restaurant resolved from the bearer session.
+- The frontend keeps a local cache for resilience and automatically imports the existing browser workspace once when the signed-in restaurant database is empty. Legacy string IDs are remapped to UUIDs during that import.
+- New accounts start with an empty workspace. Existing local browser data is not overwritten before the cloud workspace is loaded.
+
+Frontend build variable:
+
+- `VITE_API_BASE_URL`: API origin, e.g. `https://api.example.com`, when the frontend and API are deployed separately. Leave empty only when the API is available under the same origin at `/api`.
+
+API deployment variables:
+
+- `DATABASE_URL`: PostgreSQL connection string.
+- `PORT`: listening port.
+- `CORS_ORIGINS`: comma-separated exact frontend origins, e.g. `https://app.example.com`.
+
+Apply `lib/db/drizzle/0001_saas_foundation.sql` to PostgreSQL before allowing registration. The CI build does not prove that a live database is provisioned or that this migration has been applied.
+
+## Current integration boundaries
+
+- User language preference remains in the browser cache; restaurant currency is read from the restaurant record.
+- Subscription plans, payment provider integration, multi-branch selection, email verification/password recovery, team invitation flows, and production backup/restore remain future work.
+- The workspace sync API is intended for this first dashboard connection; production rollout should add optimistic concurrency/version checks and integration tests before multiple concurrent operators edit the same records.

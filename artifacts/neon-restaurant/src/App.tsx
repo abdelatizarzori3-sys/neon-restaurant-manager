@@ -157,7 +157,7 @@ function App() {
         <nav className="nav-list" aria-label={rtl ? 'التنقل الرئيسي' : 'Main navigation'}>
           {navItems.map(item => {
             const Icon = item.icon;
-            return <Link key={item.href} href={item.href} className={`nav-item ${(path === item.href || (path === '/admin' && item.href === '/')) ? 'active' : ''}`} data-testid={`link-${item.key}`}>
+            return <Link key={item.href} href={item.href} className={`nav-item ${(path === item.href) ? 'active' : ''}`} data-testid={`link-${item.key}`}>
               <span className="nav-icon"><Icon size={17} strokeWidth={1.8} /></span><span>{t[item.key]}</span>
             </Link>;
           })}

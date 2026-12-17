@@ -144,7 +144,7 @@ function App() {
   if (!cloud.token || !cloud.account) return <AuthScreen onAuthenticated={cloud.authenticate} />;
   const update = (key: keyof StoreData, value: StoreData[keyof StoreData]) => setData(current => ({ ...current, [key]: value }));
   const formatMoney = (amount: number) => new Intl.NumberFormat(rtl ? 'ar-SA' : 'en-US', { style: 'currency', currency: data.currency, maximumFractionDigits: amount % 1 ? 2 : 0 }).format(amount);
-  const pageKey = path === '/' ? 'dashboard' : path.slice(1);
+  const pageKey = path === '/' || path === '/admin' ? 'dashboard' : path.slice(1);
   const title = words[lang][pageKey as keyof typeof words.ar] || t.dashboard;
 
   return (
@@ -157,7 +157,7 @@ function App() {
         <nav className="nav-list" aria-label={rtl ? 'التنقل الرئيسي' : 'Main navigation'}>
           {navItems.map(item => {
             const Icon = item.icon;
-            return <Link key={item.href} href={item.href} className={`nav-item ${path === item.href ? 'active' : ''}`} data-testid={`link-${item.key}`}>
+            return <Link key={item.href} href={item.href} className={`nav-item ${(path === item.href || (path === '/admin' && item.href === '/')) ? 'active' : ''}`} data-testid={`link-${item.key}`}>
               <span className="nav-icon"><Icon size={17} strokeWidth={1.8} /></span><span>{t[item.key]}</span>
             </Link>;
           })}
@@ -175,14 +175,14 @@ function App() {
           </div>
         </header>
         <div className="content">
-          {path === '/' && <Dashboard data={data} t={t} rtl={rtl} money={formatMoney} go={setPath} />}
+          {(path === '/' || path === '/admin') && <Dashboard data={data} t={t} rtl={rtl} money={formatMoney} go={setPath} />}
           {path === '/menu' && <MenuPage data={data} setData={setData} t={t} money={formatMoney} notify={setToast} />}
           {path === '/orders' && <OrdersPage data={data} setData={setData} t={t} money={formatMoney} notify={setToast} />}
           {path === '/inventory' && <InventoryPage data={data} setData={setData} t={t} money={formatMoney} notify={setToast} />}
           {path === '/expenses' && <ExpensesPage data={data} setData={setData} t={t} money={formatMoney} notify={setToast} />}
           {path === '/settings' && <SettingsPage data={data} setData={setData} t={t} rtl={rtl} notify={setToast} token={cloud.token} />}
           {path === '/platform' && <PlatformAdmin token={cloud.token} rtl={rtl} notify={setToast} />}
-          {!['/', '/menu', '/orders', '/inventory', '/expenses', '/settings', '/platform'].includes(path) && <div className="empty-state card"><strong>404</strong><p>{rtl ? 'الصفحة غير موجودة' : 'Page not found'}</p><button className="btn" onClick={() => setPath('/')} data-testid="button-return-home">{t.dashboard}</button></div>}
+          {!['/', '/admin', '/menu', '/orders', '/inventory', '/expenses', '/settings', '/platform'].includes(path) && <div className="empty-state card"><strong>404</strong><p>{rtl ? 'الصفحة غير موجودة' : 'Page not found'}</p><button className="btn" onClick={() => setPath('/')} data-testid="button-return-home">{t.dashboard}</button></div>}
         </div>
       </main>
       <nav className="mobile-nav" aria-label={rtl ? 'التنقل' : 'Navigation'}>

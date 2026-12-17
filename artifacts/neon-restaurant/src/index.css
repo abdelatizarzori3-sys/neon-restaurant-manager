@@ -426,3 +426,15 @@ select option { background:#191e25; }
 .store-dish-bottom>button{display:flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:13px;padding:13px 19px;background:linear-gradient(120deg,#b66d3d,#74432d);color:#fff;font-family:'IBM Plex Sans Arabic',sans-serif;font-size:12px;font-weight:700}
 @keyframes storeDishIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:600px){.store-dish-backdrop{align-items:end;padding:10px}.store-dish-dialog{border-radius:23px 23px 18px 18px;max-height:88vh}.store-dish-photo{height:230px}.store-dish-details{padding:20px 19px 22px}.store-dish-description{font-size:13px;line-height:2}.store-dish-bottom>button{padding:12px 14px}}
+
+/* Platform owner dashboard */
+.platform-page { width:100%; }
+.platform-stats { margin-bottom:18px; }
+.platform-section { margin-top:16px; }
+.platform-section .section-head { padding:17px 19px; border-bottom:1px solid var(--line); }
+.platform-section .data-table { min-width:620px; }
+.platform-section .small-action:disabled { opacity:.5; cursor:wait; }
+@media(max-width:760px) {
+  .platform-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .platform-section .data-table { min-width:570px; }
+}

@@ -171,7 +171,7 @@ function App() {
         <header className="topbar">
           <div className="top-context"><span className="live-dot" />{t.today}<span style={{ color: '#56636d' }}> / </span><span style={{ color: '#dce2e2' }}>{title}</span></div>
           <div className="top-actions"><span className="top-context"><Clock3 size={14} />{new Intl.DateTimeFormat(rtl ? 'ar-SA' : 'en-US', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date())}</span>
-            <a className="lang-button" href={`/store/${encodeURIComponent(cloud.account.slug)}`} target="_blank" rel="noreferrer">{rtl ? 'واجهة الزبون' : 'Customer menu'} ↗</a><button className="lang-button" onClick={() => update('language', rtl ? 'en' : 'ar')} data-testid="button-toggle-language" aria-label={rtl ? 'Switch to English' : 'التبديل إلى العربية'}><Languages size={13} style={{ verticalAlign: 'middle', marginInlineEnd: 5 }} />{rtl ? 'EN' : 'عربي'}</button><button className="lang-button" onClick={logout}>{rtl ? 'خروج' : 'Logout'}</button>
+            <a className="lang-button" href={`/store/${encodeURIComponent(cloud.account.slug)}`} target="_blank" rel="noreferrer">{rtl ? 'واجهة الزبون' : 'Customer menu'} ↗</a><Link className="lang-button" href="/platform">{rtl ? "إدارة المنصة" : "Platform admin"} ↗</Link><button className="lang-button" onClick={() => update('language', rtl ? 'en' : 'ar')} data-testid="button-toggle-language" aria-label={rtl ? 'Switch to English' : 'التبديل إلى العربية'}><Languages size={13} style={{ verticalAlign: 'middle', marginInlineEnd: 5 }} />{rtl ? 'EN' : 'عربي'}</button><button className="lang-button" onClick={logout}>{rtl ? 'خروج' : 'Logout'}</button>
           </div>
         </header>
         <div className="content">
@@ -180,8 +180,9 @@ function App() {
           {path === '/orders' && <OrdersPage data={data} setData={setData} t={t} money={formatMoney} notify={setToast} />}
           {path === '/inventory' && <InventoryPage data={data} setData={setData} t={t} money={formatMoney} notify={setToast} />}
           {path === '/expenses' && <ExpensesPage data={data} setData={setData} t={t} money={formatMoney} notify={setToast} />}
-          {path === '/settings' && <SettingsPage data={data} setData={setData} t={t} rtl={rtl} notify={setToast} />}
-          {!['/', '/menu', '/orders', '/inventory', '/expenses', '/settings'].includes(path) && <div className="empty-state card"><strong>404</strong><p>{rtl ? 'الصفحة غير موجودة' : 'Page not found'}</p><button className="btn" onClick={() => setPath('/')} data-testid="button-return-home">{t.dashboard}</button></div>}
+          {path === '/settings' && <SettingsPage data={data} setData={setData} t={t} rtl={rtl} notify={setToast} token={cloud.token} />}
+          {path === '/platform' && <PlatformAdmin token={cloud.token} rtl={rtl} notify={setToast} />}
+          {!['/', '/menu', '/orders', '/inventory', '/expenses', '/settings', '/platform'].includes(path) && <div className="empty-state card"><strong>404</strong><p>{rtl ? 'الصفحة غير موجودة' : 'Page not found'}</p><button className="btn" onClick={() => setPath('/')} data-testid="button-return-home">{t.dashboard}</button></div>}
         </div>
       </main>
       <nav className="mobile-nav" aria-label={rtl ? 'التنقل' : 'Navigation'}>
@@ -474,9 +475,24 @@ function ExpensesPage({ data, setData, t, money, notify }: PageProps) {
 }
 function rtlCopy(t: PageProps['t'], ar: string, en: string) { return t === words.ar ? ar : en; }
 
-function SettingsPage({ data, setData, t, rtl, notify }: Omit<PageProps, 'money'> & { rtl: boolean }) {
+function SettingsPage({ data, setData, t, rtl, notify, token }: Omit<PageProps, 'money'> & { rtl: boolean; token: string }) {
+  const [payment, setPayment] = useState<{ provider: string; status: string; canAcceptPayments: boolean; message: string } | null>(null);
+  const [paymentLoading, setPaymentLoading] = useState(true);
   const chooseLanguage = (language: StoreData['language']) => { setData(current => ({ ...current, language })); notify(language === 'ar' ? 'تم تغيير اللغة' : 'Language updated'); };
   const chooseCurrency = (currency: string) => { setData(current => ({ ...current, currency })); notify(t.saved); };
+  useEffect(() => {
+    let active = true;
+    fetch((import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '') + '/api/workspace/payment-settings', {
+      headers: { Authorization: 'Bearer ' + token },
+    }).then(async response => {
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'تعذر تحميل إعدادات الدفع.');
+      if (active) setPayment(result);
+    }).catch(error => {
+      if (active) setPayment({ provider: 'Moyasar', status: 'unavailable', canAcceptPayments: false, message: error instanceof Error ? error.message : 'تعذر تحميل حالة الدفع.' });
+    }).finally(() => { if (active) setPaymentLoading(false); });
+    return () => { active = false; };
+  }, [token]);
   return <>
     <PageHeader eyebrow={t.settings} title={t.settings} subtitle={rtl ? 'اجعل مساحة العمل مناسبة لفريقك.' : 'Make the workspace work for your team.'} />
     <div className="settings-grid">
@@ -485,10 +501,108 @@ function SettingsPage({ data, setData, t, rtl, notify }: Omit<PageProps, 'money'
         <div className="setting-row"><div><div className="setting-label">{t.currency}</div><div className="setting-description">{t.currencyDesc}</div></div><div className="currency-grid">{['SAR', 'AED', 'USD', 'EUR', 'EGP'].map(currency => <button key={currency} className={`currency-choice ${data.currency === currency ? 'selected' : ''}`} onClick={() => chooseCurrency(currency)} data-testid={`button-currency-${currency}`}>{currency}</button>)}</div></div>
         <div className="setting-row"><div><div className="setting-label">{rtl ? 'اتجاه العرض' : 'Layout direction'}</div><div className="setting-description">{rtl ? 'يتغير تلقائياً حسب لغة الواجهة' : 'Follows the selected language automatically'}</div></div><span className="pill pill-cyan">{rtl ? 'RTL' : 'LTR'}</span></div>
       </section>
-      <aside className="card settings-card"><div className="empty-icon" style={{ marginInlineStart: 0 }}><Package size={19} /></div><div className="section-title">{t.dataInfo}</div><p className="section-caption" style={{ lineHeight: 1.7, marginTop: 9 }}>{t.dataDesc}</p><div className="hint-box" style={{ marginTop: 18 }}>{rtl ? 'ابدأ مباشرة — لا يوجد تسجيل دخول أو إعداد خادم.' : 'Your account connects this workspace to the cloud database.'}</div><div className="section-caption">{rtl ? `أصناف القائمة: ${data.menu.length} · الطلبات: ${data.orders.length}` : `Menu items: ${data.menu.length} · Orders: ${data.orders.length}`}</div></aside>
+      <section className="card settings-card" data-testid="payment-settings">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <div><div className="section-title">{rtl ? 'الدفع الإلكتروني' : 'Online payments'}</div><div className="section-caption" style={{ marginTop: 5 }}>{rtl ? 'ربط الدفع المسبق لطلبات واجهة الزبائن' : 'Prepaid checkout for customer orders'}</div></div>
+          <span className={`pill ${payment?.canAcceptPayments ? 'pill-green' : 'pill-orange'}`}>{paymentLoading ? (rtl ? 'جارٍ الفحص' : 'Checking') : payment?.canAcceptPayments ? (rtl ? 'جاهز' : 'Ready') : (rtl ? 'غير مفعّل' : 'Not active')}</span>
+        </div>
+        <div className="setting-row"><div><div className="setting-label">Moyasar Marketplace</div><div className="setting-description">{rtl ? 'حسابات فرعية للمطاعم مع تسوية مباشرة حسب اعتماد مزود الدفع.' : 'Restaurant sub-accounts and settlements subject to provider approval.'}</div></div><span className="pill pill-muted">SAR</span></div>
+        <div className="hint-box" style={{ marginTop: 16 }} role="status">
+          {paymentLoading ? (rtl ? 'جارٍ التحقق من اتصال بوابة الدفع...' : 'Checking payment gateway configuration...') : payment?.message || (rtl ? 'لم يكتمل إعداد حساب المنصة والتجار بعد.' : 'Platform and merchant onboarding is not complete yet.')}
+        </div>
+        <p className="section-caption" style={{ lineHeight: 1.7, marginTop: 12 }}>{rtl ? 'لن تُقبل طلبات إلكترونية غير مدفوعة. لن تُحفظ بيانات البطاقة أو رمز CVV داخل Neon. يلزم اعتماد Moyasar وإكمال تفعيل حساب كل مطعم قبل استقبال مدفوعات حقيقية.' : 'Unpaid online orders are blocked. Card details and CVV are never stored in Neon. Moyasar approval and merchant activation are required before live payments.'}</p>
+      </section>
+      <aside className="card settings-card"><div className="empty-icon" style={{ marginInlineStart: 0 }}><Package size={19} /></div><div className="section-title">{t.dataInfo}</div><p className="section-caption" style={{ lineHeight: 1.7, marginTop: 9 }}>{t.dataDesc}</p><div className="hint-box" style={{ marginTop: 18 }}>{rtl ? 'بيانات المطعم متصلة بقاعدة البيانات السحابية.' : 'Your account connects this workspace to the cloud database.'}</div><div className="section-caption">{rtl ? `أصناف القائمة: ${data.menu.length} · الطلبات: ${data.orders.length}` : `Menu items: ${data.menu.length} · Orders: ${data.orders.length}`}</div></aside>
     </div>
   </>;
 }
+
+type PlatformPlan = { id: string; code: string; name: string; monthlyPrice: string | number; currency: string; active: boolean; limits: Record<string, number>; features: string[] };
+type PlatformOverview = {
+  metrics: { restaurants: number; activeSubscriptions: number; trialingSubscriptions: number; plans: number };
+  restaurants: { id: string; name: string; slug: string; createdAt: string }[];
+  subscriptions: { id: string; restaurantId: string; planId: string; status: string; startsAt: string; endsAt: string | null; restaurantName: string; planName: string }[];
+};
+function PlatformAdmin({ token, rtl, notify }: { token: string; rtl: boolean; notify: (message: string) => void }) {
+  const [overview, setOverview] = useState<PlatformOverview | null>(null);
+  const [plans, setPlans] = useState<PlatformPlan[]>([]);
+  const [prices, setPrices] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState<string | null>(null);
+  const api = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+  const load = async () => {
+    setLoading(true); setError('');
+    try {
+      const headers = { Authorization: 'Bearer ' + token };
+      const [overviewResponse, plansResponse] = await Promise.all([
+        fetch(api + '/api/platform/overview', { headers }),
+        fetch(api + '/api/platform/plans', { headers }),
+      ]);
+      const overviewBody = await overviewResponse.json();
+      const plansBody = await plansResponse.json();
+      if (!overviewResponse.ok) throw new Error(overviewBody.error || (rtl ? 'لا تملك صلاحية إدارة المنصة.' : 'Platform admin access denied.'));
+      if (!plansResponse.ok) throw new Error(plansBody.error || 'Could not load plans.');
+      setOverview(overviewBody); setPlans(plansBody.plans ?? []);
+      setPrices(Object.fromEntries((plansBody.plans ?? []).map((plan: PlatformPlan) => [plan.id, String(plan.monthlyPrice)])));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'تعذر تحميل لوحة المنصة.');
+    } finally { setLoading(false); }
+  };
+  useEffect(() => { void load(); }, [token]);
+  const savePrice = async (plan: PlatformPlan) => {
+    const price = Number(prices[plan.id]);
+    if (!Number.isFinite(price) || price < 0) { setError(rtl ? 'أدخل سعراً صحيحاً.' : 'Enter a valid price.'); return; }
+    setSaving(plan.id); setError('');
+    try {
+      const response = await fetch(api + '/api/platform/plans/' + plan.id, {
+        method: 'PATCH', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ monthlyPrice: price }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || 'Could not update plan.');
+      setPlans(current => current.map(item => item.id === plan.id ? body.plan : item));
+      notify(rtl ? 'تم تحديث سعر الباقة.' : 'Plan price updated.');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'تعذر حفظ التغيير.'); }
+    finally { setSaving(null); }
+  };
+  const togglePlan = async (plan: PlatformPlan) => {
+    setSaving(plan.id); setError('');
+    try {
+      const response = await fetch(api + '/api/platform/plans/' + plan.id, {
+        method: 'PATCH', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ active: !plan.active }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || 'Could not update plan.');
+      setPlans(current => current.map(item => item.id === plan.id ? body.plan : item));
+      notify(rtl ? 'تم تحديث حالة الباقة.' : 'Plan status updated.');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'تعذر حفظ التغيير.'); }
+    finally { setSaving(null); }
+  };
+  return <section className="platform-page">
+    <div className="page-heading"><div><div className="eyebrow">{rtl ? 'إدارة المنصة' : 'PLATFORM CONTROL'}</div><h1>{rtl ? 'مركز قيادة Neon' : 'Neon command center'}</h1><div className="heading-note">{rtl ? 'إدارة المطاعم والباقات والاشتراكات من مكان واحد.' : 'Manage restaurants, plans, and subscriptions in one place.'}</div></div><button className="btn btn-quiet" onClick={() => void load()}>{rtl ? 'تحديث البيانات' : 'Refresh data'}</button></div>
+    {error && <div className="notice" role="alert">{error}</div>}
+    {loading ? <div className="card section-card">{rtl ? 'جارٍ تحميل بيانات المنصة...' : 'Loading platform data...'}</div> : error && !overview ? <div className="card section-card"><strong>{rtl ? 'الوصول غير متاح' : 'Access unavailable'}</strong><p className="section-caption">{rtl ? 'تأكد من إضافة بريد حسابك إلى PLATFORM_ADMIN_EMAILS في إعدادات الخادم، ثم سجّل الدخول مجدداً.' : 'Ensure your account email is listed in the API server PLATFORM_ADMIN_EMAILS environment variable, then sign in again.'}</p></div> : <>
+      {overview && <div className="stats-grid platform-stats">
+        <Stat title={rtl ? 'المطاعم' : 'Restaurants'} value={String(overview.metrics.restaurants)} foot={rtl ? 'كل مساحات العمل' : 'All workspaces'} color="var(--cyan)" glow="rgba(84,232,223,.13)" icon={<Utensils size={17}/>} />
+        <Stat title={rtl ? 'اشتراكات نشطة' : 'Active subscriptions'} value={String(overview.metrics.activeSubscriptions)} foot={rtl ? 'اشتراكات مدفوعة أو مفعلة' : 'Currently active'} color="var(--lime)" glow="rgba(211,255,84,.13)" icon={<Check size={17}/>} />
+        <Stat title={rtl ? 'فترات تجريبية' : 'Trial subscriptions'} value={String(overview.metrics.trialingSubscriptions)} foot={rtl ? 'تحتاج متابعة التحويل' : 'Trial accounts'} color="var(--orange)" glow="rgba(255,180,91,.13)" icon={<Clock3 size={17}/>} />
+        <Stat title={rtl ? 'الباقات' : 'Plans'} value={String(overview.metrics.plans)} foot={rtl ? 'باقات المنصة' : 'Available plans'} color="var(--pink)" glow="rgba(255,119,183,.13)" icon={<Boxes size={17}/>} />
+      </div>}
+      <section className="card table-card platform-section"><div className="section-head"><div><div className="section-title">{rtl ? 'باقات الاشتراك' : 'Subscription plans'}</div><div className="section-caption">{rtl ? 'تعديل الأسعار وتفعيل الباقات' : 'Edit pricing and availability'}</div></div></div>
+        <div className="data-table-wrap"><table className="data-table"><thead><tr><th>{rtl ? 'الباقة' : 'Plan'}</th><th>{rtl ? 'السعر الشهري' : 'Monthly price'}</th><th>{rtl ? 'الحالة' : 'Status'}</th><th>{rtl ? 'الإجراءات' : 'Actions'}</th></tr></thead><tbody>{plans.map(plan => <tr key={plan.id}><td><div className="item-name">{plan.name}</div><div className="item-detail">{plan.code}</div></td><td><input aria-label={rtl ? 'السعر الشهري' : 'Monthly price'} type="number" min="0" step=".01" value={prices[plan.id] ?? String(plan.monthlyPrice)} onChange={event => setPrices(current => ({...current,[plan.id]:event.target.value}))} style={{width:110}} /> <span className="section-caption">{plan.currency}</span></td><td><span className={`pill ${plan.active ? 'pill-green' : 'pill-muted'}`}>{plan.active ? (rtl ? 'مفعلة' : 'Active') : (rtl ? 'متوقفة' : 'Inactive')}</span></td><td><div className="row-actions"><button className="small-action" disabled={saving === plan.id} onClick={() => void savePrice(plan)}>{rtl ? 'حفظ السعر' : 'Save price'}</button><button className="small-action" disabled={saving === plan.id} onClick={() => void togglePlan(plan)}>{plan.active ? (rtl ? 'إيقاف' : 'Disable') : (rtl ? 'تفعيل' : 'Enable')}</button></div></td></tr>)}</tbody></table></div>
+      </section>
+      <section className="card table-card platform-section"><div className="section-head"><div><div className="section-title">{rtl ? 'المطاعم المسجلة' : 'Registered restaurants'}</div><div className="section-caption">{rtl ? 'مساحات العمل في قاعدة البيانات' : 'Workspaces in the database'}</div></div></div>
+        <div className="data-table-wrap"><table className="data-table"><thead><tr><th>{rtl ? 'المطعم' : 'Restaurant'}</th><th>Slug</th><th>{rtl ? 'تاريخ التسجيل' : 'Created'}</th></tr></thead><tbody>{(overview?.restaurants ?? []).map(restaurant => <tr key={restaurant.id}><td><div className="item-name">{restaurant.name}</div></td><td className="mono">{restaurant.slug}</td><td className="mono">{new Date(restaurant.createdAt).toLocaleDateString(rtl ? 'ar-SA' : 'en-US')}</td></tr>)}</tbody></table></div>
+      </section>
+      <section className="card table-card platform-section"><div className="section-head"><div><div className="section-title">{rtl ? 'الاشتراكات' : 'Subscriptions'}</div><div className="section-caption">{rtl ? 'حالة الاشتراك لكل مطعم' : 'Current restaurant subscription status'}</div></div></div>
+        <div className="data-table-wrap"><table className="data-table"><thead><tr><th>{rtl ? 'المطعم' : 'Restaurant'}</th><th>{rtl ? 'الباقة' : 'Plan'}</th><th>{rtl ? 'الحالة' : 'Status'}</th><th>{rtl ? 'البداية' : 'Started'}</th></tr></thead><tbody>{(overview?.subscriptions ?? []).map(subscription => <tr key={subscription.id}><td>{subscription.restaurantName}</td><td>{subscription.planName}</td><td><span className="pill pill-muted">{subscription.status}</span></td><td className="mono">{new Date(subscription.startsAt).toLocaleDateString(rtl ? 'ar-SA' : 'en-US')}</td></tr>)}</tbody></table></div>
+      </section>
+    </>}
+  </section>;
+}
+
 function statusLabel(status: Order['status'], t: PageProps['t']) { return t[status]; }
 function timeAgo(date: string, rtl: boolean) {
   const mins = Math.max(0, Math.floor((Date.now() - new Date(date).getTime()) / 60000));

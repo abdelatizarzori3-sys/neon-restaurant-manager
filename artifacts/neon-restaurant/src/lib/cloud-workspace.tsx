@@ -16,8 +16,8 @@ async function apiFetch(path: string, token: string, init: RequestInit = {}) {
   });
 }
 
-export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: string) => void }) {
-  const [mode, setMode] = useState<"login" | "register">("login");
+export function AuthScreen({ onAuthenticated, initialMode = "login" }: { onAuthenticated: (token: string) => void; initialMode?: "login" | "register" }) {
+  const [mode, setMode] = useState<"login" | "register">(initialMode);
   const [fullName, setFullName] = useState("");
   const [restaurantName, setRestaurantName] = useState("");
   const [email, setEmail] = useState("");

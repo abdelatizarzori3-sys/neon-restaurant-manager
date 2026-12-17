@@ -438,3 +438,28 @@ select option { background:#191e25; }
   .platform-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .platform-section .data-table { min-width:570px; }
 }
+
+
+/* Customer storefront refinement: discovery, sorting, favorites and dish preferences */
+.store-menu-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.store-sort-label{display:flex;align-items:center;gap:8px;color:#858273;font-size:11px;white-space:nowrap}
+.store-sort-label select{height:45px;min-width:132px;border:1px solid #e8e4da;border-radius:24px;background:#fffaf3;color:#514b40;padding:0 13px;font-size:11px}
+.store-favorite{position:absolute;top:13px;left:13px;width:36px;height:36px;border:1px solid #ffffffaa;border-radius:50%;display:grid;place-items:center;background:#fffaf0ed;color:#a65f36;font-size:22px;line-height:1;box-shadow:0 4px 14px #3023161c}
+.store-favorite[aria-pressed="true"]{background:#a65f36;color:#fff}
+.store-customize{display:grid;gap:14px;margin:5px 0 22px;padding:17px;border:1px solid #eee2d2;border-radius:16px;background:#fff6e9}
+.store-customize label{display:grid;gap:7px;color:#615b50;font-size:12px;font-weight:700}
+.store-customize select,.store-customize textarea{width:100%;border:1px solid #e7dac8;border-radius:10px;background:#fffdf9;color:#3b382f;padding:11px 12px;font-size:12px}
+.store-customize textarea{resize:vertical;line-height:1.8}
+.store-customize small{color:#958879;font-size:10px;line-height:1.8}
+.store-menu-tools .store-search{flex:1}
+@media(max-width:700px){
+ .store-menu-tools{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto}
+ .store-menu-tools .store-search{width:100%;min-width:0}
+ .store-sort-label{gap:5px;font-size:10px}
+ .store-sort-label select{min-width:112px;width:112px;padding:0 9px}
+}
+@media(max-width:420px){
+ .store-menu-tools{grid-template-columns:1fr}
+ .store-sort-label{justify-content:flex-start}
+ .store-sort-label select{flex:1}
+}

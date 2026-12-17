@@ -5,7 +5,7 @@ type MenuItem = { id: string; name: string; category: string; description: strin
 type StoreData = { restaurant: { name: string; slug: string; currency: string }; menu: MenuItem[]; payment?: { required: boolean; available: boolean; provider: string; message: string } };
 type CartLine = { item: MenuItem; quantity: number; lineKey: string; preference?: string };
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+const API_BASE = ''; // Use same-origin Vercel rewrite to avoid preview/production CORS mismatches.
 const foodImages = [
   'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=900&q=85',
   'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=900&q=85',

@@ -35,8 +35,8 @@ const foodImage = (item: MenuItem, index: number) => {
   return categoryImage(item.category, index);
 };
 
-export default function Storefront() {
-  const slug = decodeURIComponent(window.location.pathname.split('/')[2] ?? '');
+export default function Storefront({ slug: suppliedSlug }: { slug?: string } = {}) {
+  const slug = suppliedSlug ?? decodeURIComponent(window.location.pathname.split('/')[2] ?? '');
   const [store, setStore] = useState<StoreData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -138,7 +138,7 @@ export default function Storefront() {
   return <main className="store-shell" dir="rtl">
     <header className="store-header">
       <a className="store-brand" href="#"><span className="store-brand-icon"><ChefHat size={22} strokeWidth={1.9}/></span><span><strong>{store.restaurant.name}</strong><small>قائمة الطعام الرقمية</small></span></a>
-      <div className="store-header-actions"><a href="/" className="store-admin-link" aria-label="الانتقال إلى لوحة إدارة المطعم" style={{ color: "#344b36", border: "1px solid #d9dfd1", borderRadius: 24, padding: "9px 13px", fontSize: 12, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>إدارة المطعم ↗</a><span className="store-open"><i/> {store.payment?.available ? "جاهز لاستقبال الطلبات المدفوعة" : "الطلب المسبق متوقف مؤقتاً"}</span><button className="store-cart-top" onClick={() => setCartOpen(true)}><ShoppingBag size={18}/><span>سلتي</span><b>{count}</b></button></div>
+      <div className="store-header-actions"><a href="/join" className="store-admin-link" style={{ color: "#344b36", border: "1px solid #d9dfd1", borderRadius: 24, padding: "9px 13px", fontSize: 12, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>أضف مطعمك ↗</a><a href="/admin" className="store-admin-link" aria-label="الانتقال إلى لوحة إدارة المطعم" style={{ color: "#344b36", border: "1px solid #d9dfd1", borderRadius: 24, padding: "9px 13px", fontSize: 12, fontWeight: 700, textDecoration: "none", whiteSpace: "nowrap" }}>إدارة المطعم ↗</a><span className="store-open"><i/> {store.payment?.available ? "جاهز لاستقبال الطلبات المدفوعة" : "الطلب المسبق متوقف مؤقتاً"}</span><button className="store-cart-top" onClick={() => setCartOpen(true)}><ShoppingBag size={18}/><span>سلتي</span><b>{count}</b></button></div>
     </header>
     <section className="store-hero">
       <div className="store-hero-copy"><span className="store-kicker"><Sparkles size={14}/> نكهة تستحق التجربة</span><h1>كل لقمة،<br/><em>لحظة مميزة.</em></h1><p>اكتشف قائمتنا المختارة بعناية، وحضّر طلبك بكل سهولة.</p><a href="#menu" className="store-hero-link">اكتشف القائمة <ArrowLeft size={17}/></a><div className="store-hero-meta"><span><Clock3 size={15}/> تحضير طازج</span><span><Flame size={15}/> مذاق مميز</span></div></div>

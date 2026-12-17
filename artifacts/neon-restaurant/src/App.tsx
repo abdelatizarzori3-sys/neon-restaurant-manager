@@ -52,7 +52,7 @@ const initialData: StoreData = {
 const emptyData: StoreData = { ...initialData, menu: [], orders: [], stock: [], expenses: [] };
 const queryClient = new QueryClient();
 const navItems = [
-  { href: '/', key: 'dashboard', icon: LayoutDashboard },
+  { href: '/admin', key: 'dashboard', icon: LayoutDashboard },
   { href: '/menu', key: 'menu', icon: Utensils },
   { href: '/orders', key: 'orders', icon: ClipboardList },
   { href: '/inventory', key: 'inventory', icon: Boxes },
@@ -141,7 +141,7 @@ function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
   if (cloud.loading) return <main className="app-shell" style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><LoaderCircle /> جارٍ تحميل مساحة المطعم...</main>;
-  if (!cloud.token || !cloud.account) return <AuthScreen onAuthenticated={cloud.authenticate} />;
+  if (!cloud.token || !cloud.account) return <AuthScreen initialMode={path === '/join' ? 'register' : 'login'} onAuthenticated={cloud.authenticate} />;
   const update = (key: keyof StoreData, value: StoreData[keyof StoreData]) => setData(current => ({ ...current, [key]: value }));
   const formatMoney = (amount: number) => new Intl.NumberFormat(rtl ? 'ar-SA' : 'en-US', { style: 'currency', currency: data.currency, maximumFractionDigits: amount % 1 ? 2 : 0 }).format(amount);
   const pageKey = path === '/' || path === '/admin' ? 'dashboard' : path.slice(1);
@@ -150,7 +150,7 @@ function App() {
   return (
     <div className="app-shell" dir={rtl ? 'rtl' : 'ltr'}>
       <aside className="sidebar">
-        <Link href="/" className="brand" data-testid="link-home">
+        <Link href="/admin" className="brand" data-testid="link-home">
           <span className="brand-mark">N</span><span><span className="brand-title">NEON</span><span className="brand-sub">restaurant manager</span></span>
         </Link>
         <div className="nav-label">{rtl ? 'مساحة العمل' : 'WORKSPACE'}</div>
@@ -615,7 +615,8 @@ function timeAgo(date: string, rtl: boolean) {
 export default function Root() {
   const pathname = window.location.pathname.replace(/\/$/, '') || '/';
   const isStorefront = pathname.startsWith('/store/');
+  const isPublicHome = pathname === '/';
   // Keep /admin as an explicit restaurant-workspace URL; /platform is the separate platform console.
   const isAdmin = pathname === '/admin';
-  return <QueryClientProvider client={queryClient}><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>{isStorefront ? <Storefront /> : <App />}</WouterRouter></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>{isStorefront ? <Storefront /> : isPublicHome ? <Storefront slug="restaurant-009d0ab8" /> : <App />}</WouterRouter></QueryClientProvider>;
 }
